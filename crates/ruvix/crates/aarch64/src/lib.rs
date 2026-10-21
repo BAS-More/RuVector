@@ -25,14 +25,26 @@
 #![no_std]
 #![deny(unsafe_op_in_unsafe_fn)]
 
+// AArch64-specific code (inline asm, MMU, system registers, linker-script
+// symbols) only assembles and links on `target_arch = "aarch64"`. On other
+// hosts the crate builds as a shell exposing the architecture-neutral
+// constants and helpers below, so workspace-wide `cargo test` on x86_64 CI
+// runners can compile it.
+#[cfg(target_arch = "aarch64")]
 pub mod boot;
+#[cfg(target_arch = "aarch64")]
 pub mod exception;
+#[cfg(target_arch = "aarch64")]
 pub mod mmu;
+#[cfg(target_arch = "aarch64")]
 pub mod registers;
 
-// Re-export key types
+// Re-export key types (aarch64 only).
+#[cfg(target_arch = "aarch64")]
 pub use boot::{early_init, kernel_main};
+#[cfg(target_arch = "aarch64")]
 pub use mmu::Mmu;
+#[cfg(target_arch = "aarch64")]
 pub use registers::*;
 
 /// AArch64 page size (4KB)
