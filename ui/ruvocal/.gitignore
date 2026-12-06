@@ -3,7 +3,9 @@ node_modules
 /build
 /.svelte-kit
 /package
-.env
+# .env holds committed, secret-free defaults (upstream chat-ui convention);
+# put real values in .env.local, which stays ignored.
+!.env
 .env.*
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*

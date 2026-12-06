@@ -27,6 +27,7 @@ target
 **/node_modules/
 package-lock.json
 !npm/package-lock.json
+!ui/ruvocal/package-lock.json
 
 # UI build artifacts
 ui/**/build/
