@@ -144,7 +144,7 @@ rand_distr = { workspace = true }
 # -----------------------------------------------------------------------------
 # Database (optional for postgres governance storage)
 # -----------------------------------------------------------------------------
-sqlx = { version = "0.8", features = ["runtime-tokio", "postgres", "uuid", "chrono", "json"], optional = true }
+sqlx = { version = "0.9", features = ["runtime-tokio", "postgres", "uuid", "chrono", "json"], optional = true }
 
 # ============================================================================
 # DEV DEPENDENCIES

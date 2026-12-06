@@ -36,7 +36,7 @@ chrono = { workspace = true }
 uuid = { workspace = true }
 
 # Database
-rusqlite = { version = "0.32", features = ["bundled", "modern_sqlite"] }
+rusqlite = { version = "0.43", features = ["bundled", "modern_sqlite", "fallible_uint"] }
 
 # Performance monitoring
 once_cell = { workspace = true }
