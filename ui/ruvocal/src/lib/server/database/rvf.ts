@@ -136,7 +136,7 @@ export function initRvfStore(dbPath: string): void {
 			}
 			console.log(
 				`[RVF] Loaded ${Object.keys(data.collections).length} collections from ${dbPath}` +
-				(_tenantStores.size > 0 ? ` (${_tenantStores.size} tenants)` : "")
+					(_tenantStores.size > 0 ? ` (${_tenantStores.size} tenants)` : "")
 			);
 		} catch (err) {
 			console.error(`[RVF] Error loading ${dbPath}, starting fresh:`, err);
@@ -194,7 +194,10 @@ export function flushToDisk(): void {
 		...(Object.keys(tenants).length > 0 ? { tenants } : {}),
 		metadata: {
 			created_at: collections["_meta"]
-				? String((collections["_meta"] as Record<string, unknown>)?.created_at ?? new Date().toISOString())
+				? String(
+						(collections["_meta"] as Record<string, unknown>)?.created_at ??
+							new Date().toISOString()
+					)
 				: new Date().toISOString(),
 			updated_at: new Date().toISOString(),
 			doc_count: docCount + tenantDocCount,
@@ -281,12 +284,10 @@ function matchesFilter(doc: Record<string, unknown>, filter: Record<string, unkn
 						if (docVal === opVal) return false;
 						break;
 					case "$in":
-						if (!Array.isArray(opVal) || !opVal.some((v) => matches(docVal, v)))
-							return false;
+						if (!Array.isArray(opVal) || !opVal.some((v) => matches(docVal, v))) return false;
 						break;
 					case "$nin":
-						if (Array.isArray(opVal) && opVal.some((v) => matches(docVal, v)))
-							return false;
+						if (Array.isArray(opVal) && opVal.some((v) => matches(docVal, v))) return false;
 						break;
 					case "$not": {
 						// $not inverts the inner expression
@@ -296,8 +297,7 @@ function matchesFilter(doc: Record<string, unknown>, filter: Record<string, unkn
 					}
 					case "$regex": {
 						const flags = ops.$options === "i" ? "i" : "";
-						if (!new RegExp(String(opVal), flags).test(String(docVal ?? "")))
-							return false;
+						if (!new RegExp(String(opVal), flags).test(String(docVal ?? ""))) return false;
 						break;
 					}
 					case "$options":
@@ -481,7 +481,10 @@ function sortDocs(
 export class RvfCollection<T = any> {
 	private _tenantId?: string;
 
-	constructor(public readonly collectionName: string, tenantId?: string) {
+	constructor(
+		public readonly collectionName: string,
+		tenantId?: string
+	) {
 		this._tenantId = tenantId;
 	}
 
@@ -554,7 +557,12 @@ export class RvfCollection<T = any> {
 		filter: Record<string, unknown>,
 		update: Record<string, unknown>,
 		options?: { upsert?: boolean }
-	): Promise<{ matchedCount: number; modifiedCount: number; upsertedCount?: number; acknowledged: boolean }> {
+	): Promise<{
+		matchedCount: number;
+		modifiedCount: number;
+		upsertedCount?: number;
+		acknowledged: boolean;
+	}> {
 		// Collect all matching docs to detect duplicates
 		const matches: Array<{ id: string; doc: Record<string, unknown> }> = [];
 		for (const [id, doc] of this.docs) {
@@ -566,10 +574,18 @@ export class RvfCollection<T = any> {
 		// Deduplicate: if multiple docs match, keep only the newest and delete the rest
 		if (matches.length > 1) {
 			matches.sort((a, b) => {
-				const ta = a.doc.updatedAt instanceof Date ? a.doc.updatedAt.getTime()
-					: typeof a.doc.updatedAt === "string" ? new Date(a.doc.updatedAt).getTime() : 0;
-				const tb = b.doc.updatedAt instanceof Date ? b.doc.updatedAt.getTime()
-					: typeof b.doc.updatedAt === "string" ? new Date(b.doc.updatedAt).getTime() : 0;
+				const ta =
+					a.doc.updatedAt instanceof Date
+						? a.doc.updatedAt.getTime()
+						: typeof a.doc.updatedAt === "string"
+							? new Date(a.doc.updatedAt).getTime()
+							: 0;
+				const tb =
+					b.doc.updatedAt instanceof Date
+						? b.doc.updatedAt.getTime()
+						: typeof b.doc.updatedAt === "string"
+							? new Date(b.doc.updatedAt).getTime()
+							: 0;
 				return tb - ta;
 			});
 			for (let i = 1; i < matches.length; i++) {
@@ -590,7 +606,12 @@ export class RvfCollection<T = any> {
 			const cleanFilter: Record<string, unknown> = {};
 			for (const [key, val] of Object.entries(filter)) {
 				if (key.startsWith("$")) continue; // skip top-level operators like $or, $and
-				if (val !== null && typeof val === "object" && !Array.isArray(val) && !(val instanceof Date)) {
+				if (
+					val !== null &&
+					typeof val === "object" &&
+					!Array.isArray(val) &&
+					!(val instanceof Date)
+				) {
 					const hasOps = Object.keys(val as Record<string, unknown>).some((k) => k.startsWith("$"));
 					if (hasOps) continue; // skip fields with query operators like { $exists: false }
 				}
@@ -841,10 +862,18 @@ export class RvfCollection<T = any> {
 		if (allMatching.length > 1) {
 			// Sort by updatedAt desc, keep the newest — handle both Date objects and ISO strings
 			allMatching.sort((a, b) => {
-				const ta = a.doc.updatedAt instanceof Date ? a.doc.updatedAt.getTime()
-					: typeof a.doc.updatedAt === "string" ? new Date(a.doc.updatedAt).getTime() : 0;
-				const tb = b.doc.updatedAt instanceof Date ? b.doc.updatedAt.getTime()
-					: typeof b.doc.updatedAt === "string" ? new Date(b.doc.updatedAt).getTime() : 0;
+				const ta =
+					a.doc.updatedAt instanceof Date
+						? a.doc.updatedAt.getTime()
+						: typeof a.doc.updatedAt === "string"
+							? new Date(a.doc.updatedAt).getTime()
+							: 0;
+				const tb =
+					b.doc.updatedAt instanceof Date
+						? b.doc.updatedAt.getTime()
+						: typeof b.doc.updatedAt === "string"
+							? new Date(b.doc.updatedAt).getTime()
+							: 0;
 				return tb - ta;
 			});
 			for (let i = 1; i < allMatching.length; i++) {
@@ -860,7 +889,12 @@ export class RvfCollection<T = any> {
 			const cleanFilter: Record<string, unknown> = {};
 			for (const [key, val] of Object.entries(filter)) {
 				if (key.startsWith("$")) continue;
-				if (val !== null && typeof val === "object" && !Array.isArray(val) && !(val instanceof Date)) {
+				if (
+					val !== null &&
+					typeof val === "object" &&
+					!Array.isArray(val) &&
+					!(val instanceof Date)
+				) {
 					const hasOps = Object.keys(val as Record<string, unknown>).some((k) => k.startsWith("$"));
 					if (hasOps) continue;
 				}
@@ -885,9 +919,7 @@ export class RvfCollection<T = any> {
 		return { value: null };
 	}
 
-	async findOneAndDelete(
-		filter: Record<string, unknown>
-	): Promise<{ value: T | null }> {
+	async findOneAndDelete(filter: Record<string, unknown>): Promise<{ value: T | null }> {
 		const doc = await this.findOne(filter);
 		if (doc) await this.deleteOne(filter);
 		return { value: doc };
@@ -1027,9 +1059,7 @@ export class RvfGridFSBucket {
 		return {
 			id: new ObjectId(id),
 			write(chunk: Buffer | string) {
-				chunks.push(
-					typeof chunk === "string" ? chunk : chunk.toString("base64")
-				);
+				chunks.push(typeof chunk === "string" ? chunk : chunk.toString("base64"));
 			},
 			end: async () => {
 				const data = chunks.join("");
