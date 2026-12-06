@@ -84,7 +84,8 @@ fn bench_tensor_preprocessing(c: &mut Criterion) {
     });
 
     group.bench_function("to_chw_layout", |b| {
-        b.iter(|| black_box(convert_to_chw(black_box(&image_data), 384, 384)));
+        let tensor = normalize_tensor(&image_data);
+        b.iter(|| black_box(convert_to_chw(black_box(&tensor), 384, 384)));
     });
 
     group.bench_function("add_batch_dimension", |b| {

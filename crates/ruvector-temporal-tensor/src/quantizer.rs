@@ -797,7 +797,7 @@ mod tests {
 
     #[test]
     fn test_single_element_group() {
-        let frame = vec![3.14f32; 16];
+        let frame = vec![core::f32::consts::PI; 16];
         let scales = compute_scales(&frame, 1, 8);
         assert_eq!(scales.len(), 16);
 
@@ -808,7 +808,7 @@ mod tests {
         dequantize(&packed, &scales, 1, 8, 16, 1, &mut decoded);
 
         for (i, &v) in decoded.iter().enumerate() {
-            let err = (v - 3.14).abs();
+            let err = (v - core::f32::consts::PI).abs();
             assert!(err < 0.03, "i={i} v={v} err={err}");
         }
     }

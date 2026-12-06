@@ -1,5 +1,5 @@
 use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
-use scipix_ocr::optimize::*;
+use ruvector_scipix::optimize::*;
 
 fn bench_grayscale(c: &mut Criterion) {
     let mut group = c.benchmark_group("grayscale");

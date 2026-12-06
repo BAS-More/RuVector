@@ -56,13 +56,14 @@ impl Default for TaskHandle {
 ///
 /// Priority is used by the coherence-aware scheduler in combination with
 /// deadline pressure, novelty signal, and structural risk.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 #[repr(u8)]
 pub enum TaskPriority {
     /// Lowest priority. Background tasks, housekeeping.
     Idle = 0,
 
     /// Normal priority. Default for most tasks.
+    #[default]
     Normal = 1,
 
     /// High priority. Time-sensitive operations.
@@ -101,12 +102,6 @@ impl TaskPriority {
             4 => Some(Self::Critical),
             _ => None,
         }
-    }
-}
-
-impl Default for TaskPriority {
-    fn default() -> Self {
-        Self::Normal
     }
 }
 

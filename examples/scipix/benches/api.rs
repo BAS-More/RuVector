@@ -169,7 +169,7 @@ fn bench_rate_limiting(c: &mut Criterion) {
     group.bench_function("update_limit", |b| {
         b.iter(|| {
             limiter.record_request("user_123");
-            black_box(&limiter)
+            black_box(&limiter);
         });
     });
 

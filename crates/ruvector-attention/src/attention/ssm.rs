@@ -548,7 +548,7 @@ mod tests {
 
     #[test]
     fn test_softplus_values() {
-        assert!((softplus(0.0) - 0.6931).abs() < 1e-3); // ln(2)
+        assert!((softplus(0.0) - std::f32::consts::LN_2).abs() < 1e-3); // ln(2)
         assert!((softplus(1.0) - 1.3133).abs() < 1e-3); // ln(1+e)
                                                         // Large x: softplus(x) ≈ x
         assert!((softplus(25.0) - 25.0).abs() < 1e-3);

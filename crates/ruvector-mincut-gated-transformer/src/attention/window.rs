@@ -412,8 +412,8 @@ mod tests {
         let mask = build_window_mask(4, 2);
 
         // Position 0: attends to [0]
-        assert!(mask[0 * 4 + 0]);
-        assert!(!mask[0 * 4 + 1]);
+        assert!(mask[0]);
+        assert!(!mask[1]);
 
         // Position 1: attends to [0, 1]
         assert!(mask[1 * 4 + 0]);

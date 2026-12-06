@@ -559,6 +559,9 @@ fn test_mirror_cut_certification() {
     );
 
     // If we have mirror cuts, certification should have processed them
+    // `certified` is unsigned, so the assertion below is a documentation-only
+    // sanity check; kept rather than deleted to preserve the original test.
+    #[allow(clippy::absurd_extreme_comparisons, unused_comparisons)]
     if total_mirror_cuts > 0 {
         // At least some should be certified (or all if valid)
         assert!(

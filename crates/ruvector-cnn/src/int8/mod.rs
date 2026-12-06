@@ -74,7 +74,7 @@ mod tests {
 
         assert!(params.scale > 0.0);
         assert!(params.scale.is_finite());
-        assert!(params.zero_point >= -128 && params.zero_point <= 127);
+        assert!((-128..=127).contains(&i32::from(params.zero_point)));
     }
 
     #[test]

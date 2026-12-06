@@ -29,8 +29,8 @@ fn cluster_pts(center: [f32; 3], n: usize, spread: f32) -> Vec<[f32; 3]> {
     for i in 0..n {
         let f = i as f32 / n as f32;
         pts.push([
-            center[0] + spread * (f * 6.28).cos(),
-            center[1] + spread * (f * 6.28).sin(),
+            center[0] + spread * (f * std::f32::consts::TAU).cos(),
+            center[1] + spread * (f * std::f32::consts::TAU).sin(),
             center[2],
         ]);
     }

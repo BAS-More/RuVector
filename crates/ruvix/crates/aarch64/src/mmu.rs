@@ -220,7 +220,7 @@ impl MmuTrait for Mmu {
     fn flush_tlb(&mut self) {
         // SAFETY: Flushing TLB is safe and required after page table modifications
         unsafe {
-            core::arch::asm!(
+            aarch64_asm!(
                 "tlbi vmalle1is", // Invalidate all TLB entries for EL1
                 "dsb ish",        // Data synchronization barrier
                 "isb",            // Instruction synchronization barrier

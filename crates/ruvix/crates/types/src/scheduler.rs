@@ -86,13 +86,7 @@ impl SchedulerScore {
     #[inline]
     #[must_use]
     pub fn with_novelty(mut self, boost: f32) -> Self {
-        let clamped = if boost < 0.0 {
-            0.0
-        } else if boost > 1.0 {
-            1.0
-        } else {
-            boost
-        };
+        let clamped = boost.clamp(0.0, 1.0);
         self.novelty_boost = clamped;
         self.score = self.deadline_urgency + self.novelty_boost - self.risk_penalty;
         self
@@ -102,13 +96,7 @@ impl SchedulerScore {
     #[inline]
     #[must_use]
     pub fn with_risk(mut self, penalty: f32) -> Self {
-        let clamped = if penalty < 0.0 {
-            0.0
-        } else if penalty > 2.0 {
-            2.0
-        } else {
-            penalty
-        };
+        let clamped = penalty.clamp(0.0, 2.0);
         self.risk_penalty = clamped;
         self.score = self.deadline_urgency + self.novelty_boost - self.risk_penalty;
         self

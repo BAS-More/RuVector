@@ -52,12 +52,13 @@ impl Default for RegionHandle {
 /// RuVix does not implement demand paging. All regions are physically backed
 /// at `region_map` time. This eliminates page faults, swap, and copy-on-write
 /// complexity.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum RegionPolicy {
     /// Contents are set once at creation and never modified.
     ///
     /// The kernel may deduplicate identical immutable regions.
     /// Ideal for: RVF component code, trained model weights, lookup tables.
+    #[default]
     Immutable,
 
     /// Contents can only be appended, never overwritten or truncated.
@@ -149,12 +150,6 @@ impl RegionPolicy {
             slot_size,
             slot_count,
         }
-    }
-}
-
-impl Default for RegionPolicy {
-    fn default() -> Self {
-        Self::Immutable
     }
 }
 

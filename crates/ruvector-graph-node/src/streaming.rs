@@ -33,8 +33,8 @@ impl QueryResultStream {
     ///   console.log(result);
     /// }
     /// ```
-    #[napi]
-    pub fn next(&mut self) -> Result<Option<JsQueryResult>> {
+    #[napi(js_name = "next")]
+    pub fn next_result(&mut self) -> Result<Option<JsQueryResult>> {
         // This would poll the stream in a real implementation
         Ok(None)
     }
@@ -65,8 +65,8 @@ impl HyperedgeStream {
     ///   console.log(result);
     /// }
     /// ```
-    #[napi]
-    pub fn next(&mut self) -> Result<Option<JsHyperedgeResult>> {
+    #[napi(js_name = "next")]
+    pub fn next_result(&mut self) -> Result<Option<JsHyperedgeResult>> {
         if self.index < self.results.len() {
             let result = self.results[self.index].clone();
             self.index += 1;
@@ -102,8 +102,8 @@ impl NodeStream {
 #[napi]
 impl NodeStream {
     /// Get the next node
-    #[napi]
-    pub fn next(&mut self) -> Result<Option<JsNode>> {
+    #[napi(js_name = "next")]
+    pub fn next_node(&mut self) -> Result<Option<JsNode>> {
         if self.index < self.nodes.len() {
             let node = self.nodes[self.index].clone();
             self.index += 1;

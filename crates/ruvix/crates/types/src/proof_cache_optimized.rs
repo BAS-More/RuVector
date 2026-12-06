@@ -210,7 +210,6 @@ impl OptimizedProofCache {
     /// Inserts a new proof into the cache (O(1) amortized).
     ///
     /// Uses open addressing with linear probing.
-    #[must_use]
     pub fn insert(
         &mut self,
         mutation_hash: [u8; 32],
@@ -261,7 +260,6 @@ impl OptimizedProofCache {
     /// - Single hash computation
     /// - Minimal cache line accesses
     /// - Single atomic write for consumption
-    #[must_use]
     pub fn verify_and_consume(
         &mut self,
         mutation_hash: &[u8; 32],

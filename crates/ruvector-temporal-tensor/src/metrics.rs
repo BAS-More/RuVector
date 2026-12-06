@@ -1085,6 +1085,9 @@ mod tests {
     }
 
     #[test]
+    // The test checks the formatted digits of 3.14 ("3." / ~140000); the
+    // literal is intentionally not PI.
+    #[allow(clippy::approx_constant)]
     fn test_push_f32_positive() {
         let mut buf = Vec::new();
         push_f32(&mut buf, 3.14);

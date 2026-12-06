@@ -119,6 +119,9 @@ fn test_drift_improving_trend() {
 }
 
 #[test]
+// The `>= 0` check on a usize count is a deliberate smoke assertion (the cycle
+// ran without panicking); keep it as written rather than change what it asserts.
+#[allow(clippy::absurd_extreme_comparisons)]
 fn test_healing_multiple_detectors() {
     let mut orchestrator = HealingOrchestrator::new();
 
@@ -194,6 +197,9 @@ fn test_drift_multiple_metrics() {
 }
 
 #[test]
+// The `>= 0` check on a usize count is a deliberate smoke assertion (the cycle
+// ran without panicking); keep it as written rather than change what it asserts.
+#[allow(clippy::absurd_extreme_comparisons)]
 fn test_healing_repair_strategies() {
     let mut orchestrator = HealingOrchestrator::new();
 

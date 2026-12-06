@@ -63,6 +63,9 @@ pub extern "C" fn fpga_engine_create() -> *mut FpgaEngine {
 }
 
 /// Destroy an FPGA engine
+// C ABI entry point: pointer validity is the C caller's contract (null-checked here).
+// Marking it `unsafe` would change the public Rust signature of an exported FFI symbol.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
 pub extern "C" fn fpga_engine_destroy(engine: *mut FpgaEngine) {
     if !engine.is_null() {
@@ -75,6 +78,9 @@ pub extern "C" fn fpga_engine_destroy(engine: *mut FpgaEngine) {
 /// Load a model artifact
 ///
 /// Returns model ID bytes (32 bytes) on success, NULL on failure
+// C ABI entry point: pointer validity is the C caller's contract (null-checked here).
+// Marking it `unsafe` would change the public Rust signature of an exported FFI symbol.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
 pub extern "C" fn fpga_load_artifact(
     engine: *mut FpgaEngine,
@@ -108,6 +114,9 @@ pub extern "C" fn fpga_load_artifact(
 /// Run inference
 ///
 /// Result must be freed with `fpga_result_free`
+// C ABI entry point: pointer validity is the C caller's contract (null-checked here).
+// Marking it `unsafe` would change the public Rust signature of an exported FFI symbol.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
 pub extern "C" fn fpga_infer(
     engine: *mut FpgaEngine,
@@ -231,6 +240,9 @@ pub extern "C" fn fpga_infer(
 }
 
 /// Free inference result
+// C ABI entry point: pointer validity is the C caller's contract (null-checked here).
+// Marking it `unsafe` would change the public Rust signature of an exported FFI symbol.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
 pub extern "C" fn fpga_result_free(result: *mut FpgaInferenceResult) {
     if result.is_null() {
@@ -259,6 +271,9 @@ pub extern "C" fn fpga_result_free(result: *mut FpgaInferenceResult) {
 }
 
 /// Unload a model
+// C ABI entry point: pointer validity is the C caller's contract (null-checked here).
+// Marking it `unsafe` would change the public Rust signature of an exported FFI symbol.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
 pub extern "C" fn fpga_unload(engine: *mut FpgaEngine, model_id: *const u8) -> FpgaResult {
     if engine.is_null() || model_id.is_null() {
@@ -278,6 +293,9 @@ pub extern "C" fn fpga_unload(engine: *mut FpgaEngine, model_id: *const u8) -> F
 }
 
 /// Check if a model is loaded
+// C ABI entry point: pointer validity is the C caller's contract (null-checked here).
+// Marking it `unsafe` would change the public Rust signature of an exported FFI symbol.
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
 pub extern "C" fn fpga_is_loaded(engine: *const FpgaEngine, model_id: *const u8) -> bool {
     if engine.is_null() || model_id.is_null() {

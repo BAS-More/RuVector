@@ -56,6 +56,12 @@ impl SolverArena {
     ///   solver numerics).
     /// - Panics if `size_of::<T>() * len` overflows `usize` (prevents
     ///   integer overflow leading to undersized allocations).
+    // clippy::mut_from_ref (deny-by-default) fires because a `&mut [T]` is
+    // derived from `&self`. Fixing it requires changing this public API
+    // (`&mut self` or `unsafe fn`), which would break every caller that holds
+    // several arena slices at once. Allowed here pending an API redesign; see
+    // SAFETY point 5 below for the aliasing caveat.
+    #[allow(clippy::mut_from_ref)]
     pub fn alloc_slice<T: Copy + Default>(&self, len: usize) -> &mut [T] {
         let size = std::mem::size_of::<T>();
         let align = std::mem::align_of::<T>();

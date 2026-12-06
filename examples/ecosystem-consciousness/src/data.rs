@@ -291,11 +291,11 @@ fn generate_agricultural_monoculture() -> Ecosystem {
 
     // Pollinator weakly interacts with crop
     adj[3 * n + 0] = 0.2 + rng.gen::<f64>() * 0.05; // bee visits crop
-    adj[0 * n + 3] = 0.15 + rng.gen::<f64>() * 0.05; // crop benefits from bee
+    adj[3] = 0.15 + rng.gen::<f64>() * 0.05; // crop benefits from bee
 
     // Soil microbes support crop
-    adj[0 * n + 4] = 0.25 + rng.gen::<f64>() * 0.05; // nitrogen fixation
-    adj[0 * n + 5] = 0.20 + rng.gen::<f64>() * 0.05; // mycorrhizal support
+    adj[4] = 0.25 + rng.gen::<f64>() * 0.05; // nitrogen fixation
+    adj[5] = 0.20 + rng.gen::<f64>() * 0.05; // mycorrhizal support
 
     // Crop waste feeds soil microbes (weak)
     adj[4 * n + 0] = 0.10 + rng.gen::<f64>() * 0.03;
@@ -303,7 +303,7 @@ fn generate_agricultural_monoculture() -> Ecosystem {
 
     // Weed competes with crop (negative interaction modeled as weak link)
     adj[6 * n + 0] = 0.05 + rng.gen::<f64>() * 0.02;
-    adj[0 * n + 6] = 0.02 + rng.gen::<f64>() * 0.01;
+    adj[6] = 0.02 + rng.gen::<f64>() * 0.01;
 
     // Resistant pest also eats crop
     adj[7 * n + 0] = 0.5 + rng.gen::<f64>() * 0.1;
@@ -385,8 +385,8 @@ fn generate_coral_reef() -> Ecosystem {
     adj[2 * n + 0] = 0.5 + rng.gen::<f64>() * 0.1;
     // Parrotfish grazes algae off coral (mutually beneficial)
     adj[3 * n + 1] = 0.4 + rng.gen::<f64>() * 0.1;
-    adj[0 * n + 3] = 0.3 + rng.gen::<f64>() * 0.1; // coral benefits from parrotfish
-                                                   // Grouper eats smaller fish
+    adj[3] = 0.3 + rng.gen::<f64>() * 0.1; // coral benefits from parrotfish
+                                           // Grouper eats smaller fish
     adj[4 * n + 2] = 0.3 + rng.gen::<f64>() * 0.1;
     adj[4 * n + 3] = 0.2 + rng.gen::<f64>() * 0.1;
     // Sea urchin grazes algae
@@ -401,11 +401,11 @@ fn generate_coral_reef() -> Ecosystem {
     adj[8 * n + 5] = 0.15 + rng.gen::<f64>() * 0.05;
     adj[8 * n + 6] = 0.10 + rng.gen::<f64>() * 0.05;
     // Plankton feeds coral and clownfish
-    adj[0 * n + 9] = 0.3 + rng.gen::<f64>() * 0.1;
+    adj[9] = 0.3 + rng.gen::<f64>() * 0.1;
     adj[2 * n + 9] = 0.2 + rng.gen::<f64>() * 0.05;
     // Algae and coral compete for space
     adj[1 * n + 0] = 0.1 + rng.gen::<f64>() * 0.05;
-    adj[0 * n + 1] = 0.08 + rng.gen::<f64>() * 0.03;
+    adj[1] = 0.08 + rng.gen::<f64>() * 0.03;
 
     // Nutrient recycling from consumers back to producers/plankton
     for consumer in [2, 3, 4, 5, 6, 7, 8] {

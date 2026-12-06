@@ -10,7 +10,6 @@
 //! - Writing can affect system state (e.g., enabling MMU)
 //! - Incorrect values can cause exceptions or undefined behavior
 
-use core::arch::asm;
 
 /// Read System Control Register (SCTLR_EL1)
 ///
@@ -22,7 +21,7 @@ pub unsafe fn sctlr_el1_read() -> u64 {
     let val: u64;
     // SAFETY: Caller ensures this is safe to execute
     unsafe {
-        asm!("mrs {}, sctlr_el1", out(reg) val, options(nostack, nomem, preserves_flags));
+        aarch64_asm!("mrs {}, sctlr_el1", out(reg) val, options(nostack, nomem, preserves_flags));
     }
     val
 }
@@ -37,7 +36,7 @@ pub unsafe fn sctlr_el1_read() -> u64 {
 pub unsafe fn sctlr_el1_write(val: u64) {
     // SAFETY: Caller ensures value is safe to write
     unsafe {
-        asm!("msr sctlr_el1, {}", in(reg) val, options(nostack, nomem, preserves_flags));
+        aarch64_asm!("msr sctlr_el1, {}", in(reg) val, options(nostack, nomem, preserves_flags));
     }
 }
 
@@ -51,7 +50,7 @@ pub unsafe fn tcr_el1_read() -> u64 {
     let val: u64;
     // SAFETY: Caller ensures this is safe to execute
     unsafe {
-        asm!("mrs {}, tcr_el1", out(reg) val, options(nostack, nomem, preserves_flags));
+        aarch64_asm!("mrs {}, tcr_el1", out(reg) val, options(nostack, nomem, preserves_flags));
     }
     val
 }
@@ -66,7 +65,7 @@ pub unsafe fn tcr_el1_read() -> u64 {
 pub unsafe fn set_tcr_el1(val: u64) {
     // SAFETY: Caller ensures value is safe to write
     unsafe {
-        asm!("msr tcr_el1, {}", in(reg) val, options(nostack, nomem, preserves_flags));
+        aarch64_asm!("msr tcr_el1, {}", in(reg) val, options(nostack, nomem, preserves_flags));
     }
 }
 
@@ -80,7 +79,7 @@ pub unsafe fn set_tcr_el1(val: u64) {
 pub unsafe fn set_mair_el1(val: u64) {
     // SAFETY: Caller ensures value is safe to write
     unsafe {
-        asm!("msr mair_el1, {}", in(reg) val, options(nostack, nomem, preserves_flags));
+        aarch64_asm!("msr mair_el1, {}", in(reg) val, options(nostack, nomem, preserves_flags));
     }
 }
 
@@ -94,7 +93,7 @@ pub unsafe fn set_mair_el1(val: u64) {
 pub unsafe fn set_ttbr0_el1(val: u64) {
     // SAFETY: Caller ensures value is safe to write
     unsafe {
-        asm!("msr ttbr0_el1, {}", in(reg) val, options(nostack, nomem, preserves_flags));
+        aarch64_asm!("msr ttbr0_el1, {}", in(reg) val, options(nostack, nomem, preserves_flags));
     }
 }
 
@@ -108,7 +107,7 @@ pub unsafe fn set_ttbr0_el1(val: u64) {
 pub unsafe fn set_ttbr1_el1(val: u64) {
     // SAFETY: Caller ensures value is safe to write
     unsafe {
-        asm!("msr ttbr1_el1, {}", in(reg) val, options(nostack, nomem, preserves_flags));
+        aarch64_asm!("msr ttbr1_el1, {}", in(reg) val, options(nostack, nomem, preserves_flags));
     }
 }
 
@@ -122,7 +121,7 @@ pub unsafe fn set_ttbr1_el1(val: u64) {
 pub unsafe fn set_vbar_el1(val: usize) {
     // SAFETY: Caller ensures value is safe to write
     unsafe {
-        asm!(
+        aarch64_asm!(
             "msr vbar_el1, {}",
             in(reg) val as u64,
             options(nostack, nomem, preserves_flags)
@@ -141,7 +140,7 @@ pub unsafe fn esr_el1_read() -> u64 {
     let val: u64;
     // SAFETY: Caller ensures this is safe to execute
     unsafe {
-        asm!("mrs {}, esr_el1", out(reg) val, options(nostack, nomem, preserves_flags));
+        aarch64_asm!("mrs {}, esr_el1", out(reg) val, options(nostack, nomem, preserves_flags));
     }
     val
 }
@@ -157,7 +156,7 @@ pub unsafe fn far_el1_read() -> u64 {
     let val: u64;
     // SAFETY: Caller ensures this is safe to execute
     unsafe {
-        asm!("mrs {}, far_el1", out(reg) val, options(nostack, nomem, preserves_flags));
+        aarch64_asm!("mrs {}, far_el1", out(reg) val, options(nostack, nomem, preserves_flags));
     }
     val
 }
@@ -172,7 +171,7 @@ pub unsafe fn current_el() -> u8 {
     let val: u64;
     // SAFETY: Reading CurrentEL is always safe
     unsafe {
-        asm!("mrs {}, CurrentEL", out(reg) val, options(nostack, nomem, preserves_flags));
+        aarch64_asm!("mrs {}, CurrentEL", out(reg) val, options(nostack, nomem, preserves_flags));
     }
     ((val >> 2) & 0x3) as u8
 }
@@ -186,7 +185,7 @@ pub unsafe fn current_el() -> u8 {
 pub unsafe fn dsb() {
     // SAFETY: DSB is always safe to execute
     unsafe {
-        asm!("dsb sy", options(nostack, nomem, preserves_flags));
+        aarch64_asm!("dsb sy", options(nostack, nomem, preserves_flags));
     }
 }
 
@@ -199,7 +198,7 @@ pub unsafe fn dsb() {
 pub unsafe fn isb() {
     // SAFETY: ISB is always safe to execute
     unsafe {
-        asm!("isb", options(nostack, nomem, preserves_flags));
+        aarch64_asm!("isb", options(nostack, nomem, preserves_flags));
     }
 }
 
