@@ -42,7 +42,9 @@ indicatif = { workspace = true }
 console = { workspace = true }
 
 # Async
-tokio = { workspace = true }
+# Declare what the CLI and MCP transport use instead of relying on other crates
+# to switch these tokio features on through feature unification.
+tokio = { workspace = true, features = ["io-std", "io-util", "net", "time"] }
 futures = { workspace = true }
 
 # Error handling
