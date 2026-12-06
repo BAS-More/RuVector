@@ -3,15 +3,11 @@ import dotenv from "dotenv";
 import { resolve } from "path";
 import fs from "fs";
 
-// Load the .env file
+// Load the .env file if present. It is gitignored, so it does not exist on a
+// fresh checkout (e.g. CI); the env modules are mocked below either way.
 const envPath = resolve(__dirname, "../../.env");
+const envVars = fs.existsSync(envPath) ? dotenv.parse(fs.readFileSync(envPath, "utf-8")) : {};
 dotenv.config({ path: envPath });
-
-// Read the .env file content
-const envContent = fs.readFileSync(envPath, "utf-8");
-
-// Parse the .env content
-const envVars = dotenv.parse(envContent);
 
 // Separate public and private variables
 const publicEnv = {};
