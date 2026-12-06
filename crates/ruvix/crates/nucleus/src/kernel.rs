@@ -966,9 +966,10 @@ mod tests {
 
         // Create proof
         let mutation_hash = [1u8; 32];
+        let nonce = kernel.current_time();
         let proof = kernel
             .proof_engine
-            .create_proof(mutation_hash, crate::ProofTier::Reflex, 42);
+            .create_proof(mutation_hash, crate::ProofTier::Reflex, nonce);
 
         // Put vector
         let result = kernel
@@ -1011,9 +1012,17 @@ mod tests {
         let vector_config = VectorStoreConfig::new(4, 100);
         let store_handle = kernel.create_vector_store(vector_config).unwrap();
 
+        let mut nonce = [0u8; 32];
+        let now_nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        nonce[..16].copy_from_slice(&now_nanos.to_le_bytes());
+        nonce[16..].copy_from_slice(&(now_nanos.wrapping_mul(0x9E37_79B9_7F4A_7C15)).to_le_bytes());
+
         let proof = kernel
             .proof_engine
-            .create_proof([1u8; 32], crate::ProofTier::Reflex, 1);
+            .create_proof(nonce, crate::ProofTier::Reflex, 1);
 
         kernel
             .dispatch(Syscall::VectorPutProved {
