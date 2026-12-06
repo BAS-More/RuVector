@@ -933,33 +933,29 @@ impl CommonCrawlAdapter {
             .await
     }
 
-    /// Query Internet Archive's Wayback CDX API (fallback when Common Crawl CDX is unreachable).
-    /// Returns synthetic CdxRecords with filename set to "wayback:{timestamp}" for special handling.
+    /// Validates a CDX `url` match pattern before it is sent to the Wayback CDX API.
+    ///
+    /// The pattern is only a query parameter on the fixed `web.archive.org` endpoint,
+    /// never the request destination, so plain host patterns (`arxiv.org/abs/*`) and
+    /// HTTP(S) URL patterns (`https://arxiv.org/abs/*`, as the Common Crawl path accepts)
+    /// are both allowed. Other schemes, whitespace, control characters and oversized
+    /// input are rejected.
     fn is_safe_cdx_url_pattern(url_pattern: &str) -> bool {
         let p = url_pattern.trim();
-        if p.is_empty() || p.len() > 512 {
+        if p.is_empty() || p.len() > 2048 {
             return false;
         }
-
-        let lower = p.to_ascii_lowercase();
-        if lower.contains("://")
-            || lower.starts_with("http:")
-            || lower.starts_with("https:")
-            || lower.starts_with("file:")
-            || lower.starts_with("gopher:")
-            || lower.contains("localhost")
-            || lower.contains("127.0.0.1")
-            || lower.contains("::1")
-        {
+        if p.chars().any(|c| c.is_whitespace() || c.is_control()) {
             return false;
         }
-
-        p.chars().all(|c| {
-            c.is_ascii_alphanumeric()
-                || matches!(c, '.' | '-' | '_' | '*' | '/' | ':' | '?' | '&' | '=' | '%')
-        })
+        match p.find("://") {
+            Some(idx) => matches!(p[..idx].to_ascii_lowercase().as_str(), "http" | "https"),
+            None => true,
+        }
     }
 
+    /// Query Internet Archive's Wayback CDX API (fallback when Common Crawl CDX is unreachable).
+    /// Returns synthetic CdxRecords with filename set to "wayback:{timestamp}" for special handling.
     async fn query_wayback_cdx(
         &self,
         url_pattern: &str,
@@ -1484,6 +1480,36 @@ impl Default for CommonCrawlAdapter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wayback_url_pattern_accepts_host_and_http_patterns() {
+        for ok in [
+            "arxiv.org/abs/*",
+            "*.example.com",
+            "https://arxiv.org/abs/*",
+            "HTTP://example.com/path?x=1&y=%20",
+        ] {
+            assert!(CommonCrawlAdapter::is_safe_cdx_url_pattern(ok), "{ok}");
+        }
+    }
+
+    #[test]
+    fn wayback_url_pattern_rejects_bad_input() {
+        let long = "a".repeat(2049);
+        for bad in [
+            "",
+            "   ",
+            "file:///etc/passwd",
+            "gopher://host/",
+            "ftp://example.com/*",
+            "example.com/a b",
+            "example.com/\npath",
+            "example.com/\u{7}",
+            long.as_str(),
+        ] {
+            assert!(!CommonCrawlAdapter::is_safe_cdx_url_pattern(bad), "{bad:?}");
+        }
+    }
 
     #[test]
     fn test_rvf_container_has_segments() {

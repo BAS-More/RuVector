@@ -161,7 +161,7 @@ fn test_adr087_section17_full_acceptance() {
         mutation_hash[i * 4..(i + 1) * 4].copy_from_slice(&bytes);
     }
 
-    let proof_nonce = kernel.current_time_us() as u64;
+    let proof_nonce = kernel.current_time_ns();
     let proof = kernel.create_proof(
         mutation_hash,
         ProofTier::Standard, // Use Standard tier for mutations

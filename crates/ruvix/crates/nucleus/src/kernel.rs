@@ -966,10 +966,11 @@ mod tests {
 
         // Create proof
         let mutation_hash = [1u8; 32];
-        let nonce = kernel.current_time();
-        let proof = kernel
-            .proof_engine
-            .create_proof(mutation_hash, crate::ProofTier::Reflex, nonce);
+        let nonce = kernel.current_time_ns();
+        let proof =
+            kernel
+                .proof_engine
+                .create_proof(mutation_hash, crate::ProofTier::Reflex, nonce);
 
         // Put vector
         let result = kernel
