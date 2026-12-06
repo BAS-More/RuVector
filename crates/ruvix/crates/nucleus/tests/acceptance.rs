@@ -161,10 +161,11 @@ fn test_adr087_section17_full_acceptance() {
         mutation_hash[i * 4..(i + 1) * 4].copy_from_slice(&bytes);
     }
 
+    let proof_nonce = kernel.current_time_us() as u64;
     let proof = kernel.create_proof(
         mutation_hash,
         ProofTier::Standard, // Use Standard tier for mutations
-        1,                   // Nonce
+        proof_nonce,         // Non-hard-coded nonce derived from runtime state
     );
 
     kernel.set_current_time(4_000_000); // 4ms
