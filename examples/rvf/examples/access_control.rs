@@ -96,7 +96,7 @@ impl User {
         Self {
             name,
             role,
-            signing_key: SigningKey::generate(&mut OsRng),
+            signing_key: SigningKey::from_bytes(&{ let mut s = [0u8; 32]; rand::RngCore::fill_bytes(&mut OsRng, &mut s); s }),
         }
     }
 
@@ -337,7 +337,7 @@ fn main() {
     println!("--- Phase 7: Key Rotation ---\n");
 
     let old_key = &admin.signing_key;
-    let new_key = SigningKey::generate(&mut OsRng);
+    let new_key = SigningKey::from_bytes(&{ let mut s = [0u8; 32]; rand::RngCore::fill_bytes(&mut OsRng, &mut s); s });
     let new_verifying = new_key.verifying_key();
 
     // Sign with old key

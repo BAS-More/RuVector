@@ -145,7 +145,7 @@ struct User {
 
 impl User {
     fn new(name: &'static str, role: Role) -> Self {
-        Self { name, role, signing_key: SigningKey::generate(&mut OsRng) }
+        Self { name, role, signing_key: SigningKey::from_bytes(&{ let mut s = [0u8; 32]; rand::RngCore::fill_bytes(&mut OsRng, &mut s); s }) }
     }
     fn pubkey_hex(&self) -> String {
         hex_string(&self.signing_key.verifying_key().to_bytes()[..16])
@@ -934,7 +934,7 @@ h1{color:#0ff}h2{color:#0a0}.ok{color:#0f0}.warn{color:#ff0}.crit{color:#f00}</s
     // ====================================================================
     println!("\n--- Phase 12: Ed25519 Signing + Paranoid Policy ---");
 
-    let signing_key = SigningKey::generate(&mut OsRng);
+    let signing_key = SigningKey::from_bytes(&{ let mut s = [0u8; 32]; rand::RngCore::fill_bytes(&mut OsRng, &mut s); s });
     let verifying_key = signing_key.verifying_key();
 
     let security_payload = b"Security Hardened RVF: AIDefence + TEE + 6-layer defense";
@@ -966,7 +966,7 @@ h1{color:#0ff}h2{color:#0a0}.ok{color:#0f0}.warn{color:#ff0}.crit{color:#f00}</s
     println!("  Test 2 - Truncated attestation: {}", if tamper2.is_err() { "REJECTED" } else { "VALID (bad!)" });
     assert!(tamper2.is_err());
 
-    let wrong_key = SigningKey::generate(&mut OsRng);
+    let wrong_key = SigningKey::from_bytes(&{ let mut s = [0u8; 32]; rand::RngCore::fill_bytes(&mut OsRng, &mut s); s });
     let wrong_verify = verify_segment(&header, security_payload, &footer, &wrong_key.verifying_key());
     println!("  Test 3 - Wrong signing key:     {}", if !wrong_verify { "REJECTED" } else { "VALID (bad!)" });
     assert!(!wrong_verify);
