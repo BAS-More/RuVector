@@ -935,21 +935,55 @@ impl CommonCrawlAdapter {
 
     /// Query Internet Archive's Wayback CDX API (fallback when Common Crawl CDX is unreachable).
     /// Returns synthetic CdxRecords with filename set to "wayback:{timestamp}" for special handling.
+    fn is_safe_cdx_url_pattern(url_pattern: &str) -> bool {
+        let p = url_pattern.trim();
+        if p.is_empty() || p.len() > 512 {
+            return false;
+        }
+
+        let lower = p.to_ascii_lowercase();
+        if lower.contains("://")
+            || lower.starts_with("http:")
+            || lower.starts_with("https:")
+            || lower.starts_with("file:")
+            || lower.starts_with("gopher:")
+            || lower.contains("localhost")
+            || lower.contains("127.0.0.1")
+            || lower.contains("::1")
+        {
+            return false;
+        }
+
+        p.chars().all(|c| {
+            c.is_ascii_alphanumeric()
+                || matches!(c, '.' | '-' | '_' | '*' | '/' | ':' | '?' | '&' | '=' | '%')
+        })
+    }
+
     async fn query_wayback_cdx(
         &self,
         url_pattern: &str,
         limit: usize,
     ) -> Result<Vec<CdxRecord>, String> {
+        if !Self::is_safe_cdx_url_pattern(url_pattern) {
+            return Err("Invalid or unsafe url_pattern".into());
+        }
+
+        let safe_limit = limit.min(100);
+
         // IA Wayback CDX API
-        let url = format!(
-            "https://web.archive.org/cdx/search/cdx?url={}&output=json&limit={}",
-            urlencoding::encode(url_pattern),
-            limit + 1 // +1 for header row
-        );
+        let mut url = reqwest::Url::parse("https://web.archive.org/cdx/search/cdx")
+            .map_err(|e| format!("Wayback URL build failed: {e}"))?;
+        {
+            let mut qp = url.query_pairs_mut();
+            qp.append_pair("url", url_pattern);
+            qp.append_pair("output", "json");
+            qp.append_pair("limit", &(safe_limit + 1).to_string()); // +1 for header row
+        }
 
         let resp = self
             .http
-            .get(&url)
+            .get(url)
             .header("Accept", "application/json")
             .send()
             .await
@@ -972,7 +1006,7 @@ impl CommonCrawlAdapter {
         let records: Vec<CdxRecord> = rows
             .iter()
             .skip(1)
-            .take(limit)
+            .take(safe_limit)
             .filter_map(|row| {
                 if row.len() >= 7 {
                     // IA CDX columns: urlkey, timestamp, original, mimetype, statuscode, digest, length
