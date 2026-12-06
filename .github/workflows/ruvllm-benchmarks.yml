@@ -37,7 +37,7 @@ jobs:
   # macOS ARM64 benchmarks (Apple Silicon with ANE)
   macos-arm64-benchmarks:
     name: macOS ARM64 Benchmarks (M-series)
-    runs-on: macos-15  # M1/M2 runner
+    runs-on: macos-14  # M1/M2 runner
     timeout-minutes: 45
 
     steps:
