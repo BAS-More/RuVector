@@ -1,11 +1,12 @@
 import type { InferenceProvider } from "@huggingface/inference";
 import type { MessageUpdate } from "./MessageUpdate";
 import type { Timestamps } from "./Timestamps";
-import type { v4 } from "uuid";
 
 export type Message = Partial<Timestamps> & {
 	from: "user" | "assistant" | "system";
-	id: ReturnType<typeof v4>;
+	// uuid v4 string (uuid >= 11 ships typings whose last v4 overload returns
+	// Uint8Array, so ReturnType<typeof v4> no longer yields string)
+	id: string;
 	content: string;
 	updates?: MessageUpdate[];
 
