@@ -195,8 +195,8 @@ jobs:
           # Install CLI deps in temp to avoid workspace interference
           cp -r npm/packages/cli /tmp/cli
           cd /tmp/cli && npm install --ignore-scripts && npm run build
-          cp -r /tmp/cli/node_modules npm/packages/cli/
-          cp -r /tmp/cli/dist npm/packages/cli/
+          cp -r /tmp/cli/node_modules "$GITHUB_WORKSPACE/npm/packages/cli/"
+          cp -r /tmp/cli/dist "$GITHUB_WORKSPACE/npm/packages/cli/"
 
       - name: Compare command counts
         run: |
