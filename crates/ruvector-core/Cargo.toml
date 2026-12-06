@@ -53,7 +53,9 @@ ort = { version = "2.0.0-rc.9", optional = true }
 tokenizers = { version = "0.20", default-features = false, features = ["onig"], optional = true }
 
 # HuggingFace Hub for model downloads
-hf-hub = { version = "0.4", default-features = false, features = ["ureq", "default-tls"], optional = true }
+# Sync (ureq) API only. Without hf-hub's `native-tls` feature, ureq keeps its default
+# rustls/webpki-roots TLS, as hf-hub 0.3 did, and no reqwest is pulled in.
+hf-hub = { version = "0.4", default-features = false, features = ["ureq"], optional = true }
 
 [dev-dependencies]
 criterion = { workspace = true }

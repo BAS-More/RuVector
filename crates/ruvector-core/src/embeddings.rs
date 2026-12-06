@@ -423,9 +423,16 @@ pub mod onnx {
         /// let provider = OnnxEmbedding::from_pretrained("sentence-transformers/all-MiniLM-L6-v2")?;
         /// ```
         pub fn from_pretrained(model_id: &str) -> Result<Self> {
-            let api = hf_hub::api::sync::Api::new().map_err(|e| {
-                RuvectorError::ModelLoadError(format!("Failed to create HuggingFace API: {}", e))
-            })?;
+            // `Cache::from_env()` honours HF_HOME like hf-hub 0.3's `Api::new()` did;
+            // 0.4's `Api::new()` always uses ~/.cache/huggingface/hub.
+            let api = hf_hub::api::sync::ApiBuilder::from_cache(hf_hub::Cache::from_env())
+                .build()
+                .map_err(|e| {
+                    RuvectorError::ModelLoadError(format!(
+                        "Failed to create HuggingFace API: {}",
+                        e
+                    ))
+                })?;
 
             let repo = api.model(model_id.to_string());
 

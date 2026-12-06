@@ -26,7 +26,12 @@ tokio = { workspace = true, features = ["full", "signal"] }
 futures = { workspace = true }
 
 # HuggingFace Hub for model downloads
-hf-hub = { version = "0.4", features = ["tokio"] }
+hf-hub = { version = "0.4", default-features = false, features = ["tokio"] }
+# hf-hub 0.4's reqwest has no TLS backend of its own (default-features = false).
+# This selects the platform TLS that hf-hub 0.3's tokio API got from reqwest 0.11
+# defaults, without hf-hub's `native-tls` feature (which would also move the sync
+# API used by ruvllm off rustls).
+reqwest = { version = "0.12", default-features = false, features = ["default-tls"] }
 
 # HTTP server for inference API
 axum = { version = "0.7", features = ["ws"] }

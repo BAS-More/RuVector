@@ -29,7 +29,7 @@ use crate::error::{Result, RuvLLMError};
 use std::path::Path;
 
 #[cfg(feature = "candle")]
-use hf_hub::{api::sync::Api, Repo, RepoType};
+use hf_hub::{api::sync::ApiBuilder, Cache, Repo, RepoType};
 #[cfg(feature = "candle")]
 use tokenizers::Tokenizer as HfTokenizer;
 
@@ -408,9 +408,12 @@ mod candle_impl {
         /// let tokenizer = RuvTokenizer::from_pretrained("mistralai/Mistral-7B-Instruct-v0.3")?;
         /// ```
         pub fn from_pretrained(model_id: &str) -> Result<Self> {
-            let api = Api::new().map_err(|e| {
-                RuvLLMError::Storage(format!("Failed to initialize HuggingFace API: {}", e))
-            })?;
+            // Honour HF_HOME as hf-hub 0.3's `Api::new()` did.
+            let api = ApiBuilder::from_cache(Cache::from_env())
+                .build()
+                .map_err(|e| {
+                    RuvLLMError::Storage(format!("Failed to initialize HuggingFace API: {}", e))
+                })?;
 
             let repo = api.repo(Repo::new(model_id.to_string(), RepoType::Model));
 

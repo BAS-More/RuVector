@@ -10352,6 +10352,7 @@ dependencies = [
  "indicatif",
  "predicates",
  "prettytable-rs",
+ "reqwest",
  "rustyline",
  "ruvllm 2.1.0",
  "serde",
