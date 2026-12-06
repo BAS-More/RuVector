@@ -10,7 +10,6 @@
 //! - Writing can affect system state (e.g., enabling MMU)
 //! - Incorrect values can cause exceptions or undefined behavior
 
-
 /// Read System Control Register (SCTLR_EL1)
 ///
 /// # Safety

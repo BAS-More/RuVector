@@ -260,9 +260,7 @@ impl WitnessLog {
 
     /// Clears all entries from the log.
     pub fn clear(&mut self) {
-        for entry in &mut self.entries {
-            *entry = None;
-        }
+        self.entries.fill(None);
         self.count = 0;
         self.next_index = 0;
     }

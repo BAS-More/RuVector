@@ -426,8 +426,10 @@ mod tests {
 
     #[test]
     fn test_rvf_mount_skip_verification() {
-        let mut config = MountConfig::default();
-        config.verify_signatures = false;
+        let config = MountConfig {
+            verify_signatures: false,
+            ..Default::default()
+        };
 
         let mut mount = RvfMount::new(config);
 

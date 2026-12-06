@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 ///
 /// Contains cryptographic hashes of the initial system state
 /// for later verification and audit.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[repr(C)]
 pub struct BootAttestation {
     /// SHA-256 hash of the RVF package that was booted.
@@ -85,13 +85,13 @@ impl BootAttestation {
     #[must_use]
     pub fn hash(&self) -> [u8; 32] {
         let mut hasher = Sha256::new();
-        hasher.update(&self.rvf_hash);
-        hasher.update(&self.capability_table_hash);
-        hasher.update(&self.region_layout_hash);
-        hasher.update(&self.boot_timestamp_ns.to_le_bytes());
-        hasher.update(&self.boot_sequence.to_le_bytes());
-        hasher.update(&self.platform_id.to_le_bytes());
-        hasher.update(&self.reserved);
+        hasher.update(self.rvf_hash);
+        hasher.update(self.capability_table_hash);
+        hasher.update(self.region_layout_hash);
+        hasher.update(self.boot_timestamp_ns.to_le_bytes());
+        hasher.update(self.boot_sequence.to_le_bytes());
+        hasher.update(self.platform_id.to_le_bytes());
+        hasher.update(self.reserved);
 
         let result = hasher.finalize();
         let mut hash = [0u8; 32];
@@ -163,20 +163,6 @@ impl BootAttestation {
     #[must_use]
     pub fn verify(&self, expected_rvf_hash: &[u8; 32]) -> bool {
         self.rvf_hash == *expected_rvf_hash
-    }
-}
-
-impl Default for BootAttestation {
-    fn default() -> Self {
-        Self {
-            rvf_hash: [0u8; 32],
-            capability_table_hash: [0u8; 32],
-            region_layout_hash: [0u8; 32],
-            boot_timestamp_ns: 0,
-            boot_sequence: 0,
-            platform_id: 0,
-            reserved: [0u8; 16],
-        }
     }
 }
 
@@ -320,13 +306,13 @@ impl AttestationEntry {
     #[must_use]
     pub fn hash(&self) -> [u8; 32] {
         let mut hasher = Sha256::new();
-        hasher.update(&[self.entry_type as u8]);
-        hasher.update(&self.data_hash);
-        hasher.update(&self.timestamp_ns.to_le_bytes());
-        hasher.update(&self.task_id.to_le_bytes());
-        hasher.update(&self.component_id.to_le_bytes());
-        hasher.update(&self.flags.0.to_le_bytes());
-        hasher.update(&self.reserved);
+        hasher.update([self.entry_type as u8]);
+        hasher.update(self.data_hash);
+        hasher.update(self.timestamp_ns.to_le_bytes());
+        hasher.update(self.task_id.to_le_bytes());
+        hasher.update(self.component_id.to_le_bytes());
+        hasher.update(self.flags.0.to_le_bytes());
+        hasher.update(self.reserved);
 
         let result = hasher.finalize();
         let mut hash = [0u8; 32];

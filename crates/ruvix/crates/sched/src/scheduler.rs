@@ -276,28 +276,26 @@ impl<const N: usize, const M: usize> Scheduler<N, M> {
         // Find highest priority task in this partition
         let mut best_task: Option<(TaskHandle, SchedulerScore)> = None;
 
-        for slot in &mut self.tasks {
-            if let Some(ref mut task) = slot {
-                if task.partition_id != partition_id || task.state != TaskState::Ready {
-                    continue;
-                }
+        for task in self.tasks.iter_mut().flatten() {
+            if task.partition_id != partition_id || task.state != TaskState::Ready {
+                continue;
+            }
 
-                // Check for deadline miss
-                if task.deadline_passed(now) {
-                    task.mark_deadline_miss();
-                    self.stats.deadline_misses += 1;
-                }
+            // Check for deadline miss
+            if task.deadline_passed(now) {
+                task.mark_deadline_miss();
+                self.stats.deadline_misses += 1;
+            }
 
-                // Compute priority
-                let score = compute_priority(task, now, &self.config.priority_config);
-                task.set_cached_score(score);
+            // Compute priority
+            let score = compute_priority(task, now, &self.config.priority_config);
+            task.set_cached_score(score);
 
-                if best_task
-                    .as_ref()
-                    .map_or(true, |(_, best_score)| score.is_higher_than(best_score))
-                {
-                    best_task = Some((task.task_id, score));
-                }
+            if best_task
+                .as_ref()
+                .map_or(true, |(_, best_score)| score.is_higher_than(best_score))
+            {
+                best_task = Some((task.task_id, score));
             }
         }
 
@@ -531,15 +529,13 @@ impl<const N: usize, const M: usize> Scheduler<N, M> {
     fn find_task_idx(&self, task_id: TaskHandle) -> Option<usize> {
         self.tasks
             .iter()
-            .position(|slot| slot.as_ref().map_or(false, |t| t.task_id == task_id))
+            .position(|slot| slot.as_ref().is_some_and(|t| t.task_id == task_id))
     }
 
     /// Decays novelty for all tasks.
     fn decay_all_novelty(&mut self) {
-        for slot in &mut self.tasks {
-            if let Some(ref mut task) = slot {
-                task.decay_novelty(self.config.novelty_decay);
-            }
+        for task in self.tasks.iter_mut().flatten() {
+            task.decay_novelty(self.config.novelty_decay);
         }
     }
 }

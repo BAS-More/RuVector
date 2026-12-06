@@ -782,7 +782,7 @@ fn test_syscall_graph_apply_proved_set_property() {
 
     let result = kernel.dispatch(Syscall::GraphApplyProved {
         graph,
-        mutation: GraphMutation::update_edge_weight(1, 2, 3.14),
+        mutation: GraphMutation::update_edge_weight(1, 2, std::f32::consts::PI),
         proof,
     });
 

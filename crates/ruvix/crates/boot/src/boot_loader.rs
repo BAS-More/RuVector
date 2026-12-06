@@ -333,7 +333,7 @@ impl BootLoader {
 
         self.stage4.execute(manifest, witness_log, boot_caps)?;
 
-        self.result.boot_attestation = self.stage4.attestation.clone();
+        self.result.boot_attestation = self.stage4.attestation;
 
         Ok(())
     }

@@ -10,10 +10,11 @@ use ruvix_types::{SchedulerScore, TaskHandle, TaskPriority};
 /// Task execution state.
 ///
 /// Tasks transition through these states during their lifecycle.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[repr(u8)]
 pub enum TaskState {
     /// Task is ready to run and is in a ready queue.
+    #[default]
     Ready = 0,
 
     /// Task is currently executing on a CPU.
@@ -70,12 +71,6 @@ impl TaskState {
             // Same state is not a valid transition
             _ => false,
         }
-    }
-}
-
-impl Default for TaskState {
-    fn default() -> Self {
-        Self::Ready
     }
 }
 
@@ -301,7 +296,7 @@ impl TaskControlBlock {
     #[inline]
     #[must_use]
     pub fn deadline_passed(&self, now: Instant) -> bool {
-        self.deadline.map_or(false, |d| now >= d)
+        self.deadline.is_some_and(|d| now >= d)
     }
 
     /// Returns the time until deadline, or None if no deadline.

@@ -104,11 +104,11 @@ impl WitnessLogEntryHeader {
     #[must_use]
     pub fn hash(&self) -> [u8; 32] {
         let mut hasher = Sha256::new();
-        hasher.update(&self.prev_hash);
-        hasher.update(&[self.entry_type as u8]);
-        hasher.update(&self.sequence.to_le_bytes());
-        hasher.update(&self.timestamp_ns.to_le_bytes());
-        hasher.update(&self.payload_size.to_le_bytes());
+        hasher.update(self.prev_hash);
+        hasher.update([self.entry_type as u8]);
+        hasher.update(self.sequence.to_le_bytes());
+        hasher.update(self.timestamp_ns.to_le_bytes());
+        hasher.update(self.payload_size.to_le_bytes());
 
         let result = hasher.finalize();
         let mut hash = [0u8; 32];
@@ -159,11 +159,11 @@ impl WitnessLogEntry {
     #[must_use]
     pub fn hash(&self) -> [u8; 32] {
         let mut hasher = Sha256::new();
-        hasher.update(&self.header.prev_hash);
-        hasher.update(&[self.header.entry_type as u8]);
-        hasher.update(&self.header.sequence.to_le_bytes());
-        hasher.update(&self.header.timestamp_ns.to_le_bytes());
-        hasher.update(&self.header.payload_size.to_le_bytes());
+        hasher.update(self.header.prev_hash);
+        hasher.update([self.header.entry_type as u8]);
+        hasher.update(self.header.sequence.to_le_bytes());
+        hasher.update(self.header.timestamp_ns.to_le_bytes());
+        hasher.update(self.header.payload_size.to_le_bytes());
 
         #[cfg(feature = "alloc")]
         hasher.update(&self.payload);

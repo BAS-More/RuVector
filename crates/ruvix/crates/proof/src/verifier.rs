@@ -148,15 +148,14 @@ impl ProofVerifier {
         }
 
         // 3. Check nonce (if enabled)
-        if self.config.check_nonce {
-            if self
+        if self.config.check_nonce
+            && self
                 .cache
                 .is_nonce_consumed(&token.mutation_hash, token.nonce)
-            {
-                self.stats.failures += 1;
-                self.stats.nonce_rejections += 1;
-                return Err(ProofError::NonceReused { nonce: token.nonce });
-            }
+        {
+            self.stats.failures += 1;
+            self.stats.nonce_rejections += 1;
+            return Err(ProofError::NonceReused { nonce: token.nonce });
         }
 
         // 4. Verify payload based on tier

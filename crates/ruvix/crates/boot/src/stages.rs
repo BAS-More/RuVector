@@ -476,10 +476,10 @@ impl Stage4Attest {
         let mut hasher = Sha256::new();
 
         for cap in caps.iter() {
-            hasher.update(&cap.object_id.to_le_bytes());
-            hasher.update(&[cap.object_type as u8]);
-            hasher.update(&cap.rights.bits().to_le_bytes());
-            hasher.update(&cap.badge.to_le_bytes());
+            hasher.update(cap.object_id.to_le_bytes());
+            hasher.update([cap.object_type as u8]);
+            hasher.update(cap.rights.bits().to_le_bytes());
+            hasher.update(cap.badge.to_le_bytes());
         }
 
         let result = hasher.finalize();
@@ -493,8 +493,8 @@ impl Stage4Attest {
 
         let mut hasher = Sha256::new();
 
-        hasher.update(&manifest.memory_schema.total_memory_required.to_le_bytes());
-        hasher.update(&(manifest.memory_schema.region_count() as u32).to_le_bytes());
+        hasher.update(manifest.memory_schema.total_memory_required.to_le_bytes());
+        hasher.update((manifest.memory_schema.region_count() as u32).to_le_bytes());
 
         let result = hasher.finalize();
         let mut hash = [0u8; 32];
