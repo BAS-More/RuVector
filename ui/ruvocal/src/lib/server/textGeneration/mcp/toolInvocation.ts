@@ -99,7 +99,6 @@ const wasmGalleryTemplates = [
 		tags: ["minimal", "basic", "simple"],
 	},
 ];
-let wasmActiveTemplateId: string | null = null;
 
 // Helper: Simple hash for witness chain
 function wasmSimpleHash(data: string): string {
@@ -262,7 +261,6 @@ function executeWasmTool(
 			case "rvf_help": {
 				const requestedTool = String(filledArgs.tool || "").toLowerCase();
 				const category = String(filledArgs.category || filledArgs.topic || "all").toLowerCase();
-				const showExamples = filledArgs.examples !== false;
 
 				// Comprehensive tool documentation with practical to exotic examples
 				const toolDocs: Record<
@@ -987,7 +985,6 @@ GET MORE HELP
 						error: `Template not found: ${id}. Available: ${available}`,
 					};
 				}
-				wasmActiveTemplateId = id;
 				return {
 					success: true,
 					result: withNotice(
