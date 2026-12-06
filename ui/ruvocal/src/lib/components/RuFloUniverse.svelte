@@ -84,7 +84,7 @@
 		let animId: number;
 		let time = 0;
 
-		function draw() {
+		const draw = (): void => {
 			animId = requestAnimationFrame(draw);
 			time += 0.008;
 
@@ -170,7 +170,7 @@
 				ctx.fillStyle = n.color;
 				ctx.fill();
 			}
-		}
+		};
 
 		draw();
 

@@ -73,7 +73,7 @@ let _saveTimer: ReturnType<typeof setTimeout> | null = null;
 const SAVE_DEBOUNCE_MS = 500;
 
 // Multi-tenant: per-tenant stores keyed by tenantId
-let _tenantStores: Map<string, Map<string, Map<string, Record<string, unknown>>>> = new Map();
+const _tenantStores: Map<string, Map<string, Map<string, Record<string, unknown>>>> = new Map();
 let _multiTenantEnabled = false;
 
 export function enableMultiTenant(enabled = true): void {
@@ -88,7 +88,7 @@ function getTenantStore(tenantId: string): Map<string, Map<string, Record<string
 	if (!_tenantStores.has(tenantId)) {
 		_tenantStores.set(tenantId, new Map());
 	}
-	return _tenantStores.get(tenantId)!;
+	return _tenantStores.get(tenantId) as Map<string, Map<string, Record<string, unknown>>>;
 }
 
 export function listTenants(): string[] {
@@ -212,10 +212,10 @@ function getCollection(name: string, tenantId?: string): Map<string, Record<stri
 	if (tenantId) {
 		const tenantStore = getTenantStore(tenantId);
 		if (!tenantStore.has(name)) tenantStore.set(name, new Map());
-		return tenantStore.get(name)!;
+		return tenantStore.get(name) as Map<string, Record<string, unknown>>;
 	}
 	if (!_store.has(name)) _store.set(name, new Map());
-	return _store.get(name)!;
+	return _store.get(name) as Map<string, Record<string, unknown>>;
 }
 
 // ---------------------------------------------------------------------------
@@ -517,24 +517,23 @@ export class RvfCollection<T = any> {
 
 	find(
 		filter: Record<string, unknown> = {},
-		options?: { projection?: Record<string, 0 | 1> }
+		_options?: { projection?: Record<string, 0 | 1> }
 	): RvfCursor<T> {
 		return new RvfCursor<T>(this.collectionName, filter, this._tenantId);
 	}
 
 	async insertOne(
-		doc: Partial<T> & Record<string, unknown>
+		doc: Partial<T> | Record<string, unknown>
 	): Promise<{ insertedId: ObjectId; acknowledged: boolean }> {
+		const d = doc as Record<string, unknown>;
 		const id =
-			doc._id != null
-				? String(doc._id instanceof ObjectId ? doc._id.toString() : doc._id)
-				: randomUUID();
+			d._id != null ? String(d._id instanceof ObjectId ? d._id.toString() : d._id) : randomUUID();
 
 		const record: Record<string, unknown> = {
-			...doc,
+			...d,
 			_id: id,
-			createdAt: doc.createdAt ?? new Date(),
-			updatedAt: doc.updatedAt ?? new Date(),
+			createdAt: d.createdAt ?? new Date(),
+			updatedAt: d.updatedAt ?? new Date(),
 		};
 
 		this.docs.set(id, record);
@@ -543,7 +542,7 @@ export class RvfCollection<T = any> {
 	}
 
 	async insertMany(
-		docs: Array<Partial<T> & Record<string, unknown>>
+		docs: Array<Partial<T> | Record<string, unknown>>
 	): Promise<{ insertedIds: ObjectId[]; acknowledged: boolean }> {
 		const ids: ObjectId[] = [];
 		for (const doc of docs) {
@@ -696,13 +695,12 @@ export class RvfCollection<T = any> {
 		pipeline: Record<string, unknown>[],
 		_options?: Record<string, unknown>
 	): { next: () => Promise<T | null>; toArray: () => Promise<T[]> } {
-		const self = this;
 		let _results: T[] | null = null;
 		let _idx = 0;
 
 		const getResults = async (): Promise<T[]> => {
 			if (_results !== null) return _results;
-			_results = await self._aggregateInternal(pipeline);
+			_results = await this._aggregateInternal(pipeline);
 			return _results;
 		};
 
@@ -766,7 +764,7 @@ export class RvfCollection<T = any> {
 				for (const doc of results) {
 					const key = groupId ? String(getNestedValue(doc, groupId.replace("$", ""))) : "__all__";
 					if (!groups.has(key)) groups.set(key, []);
-					groups.get(key)!.push(doc);
+					(groups.get(key) as Record<string, unknown>[]).push(doc);
 				}
 
 				results = [];

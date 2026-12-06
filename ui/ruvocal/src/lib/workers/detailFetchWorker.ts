@@ -46,7 +46,7 @@ self.onmessage = async (e: MessageEvent<DetailWorkerIncoming>) => {
 				const out: DetailWorkerOutgoing = {
 					type: "detail",
 					detailToken: msg.detailToken,
-					content: cache.get(msg.detailToken)!,
+					content: cache.get(msg.detailToken) as string,
 				};
 				self.postMessage(out);
 			}

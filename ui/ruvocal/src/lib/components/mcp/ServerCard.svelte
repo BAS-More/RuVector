@@ -1,11 +1,6 @@
 <script lang="ts">
 	import type { MCPServer } from "$lib/types/Tool";
-	import {
-		toggleServer,
-		healthCheckServer,
-		deleteCustomServer,
-		WASM_SERVER_ID,
-	} from "$lib/stores/mcpServers";
+	import { toggleServer, healthCheckServer, deleteCustomServer } from "$lib/stores/mcpServers";
 	import IconCheckmark from "~icons/carbon/checkmark-filled";
 	import IconWarning from "~icons/carbon/warning-filled";
 	import IconPending from "~icons/carbon/pending-filled";
@@ -17,15 +12,15 @@
 	import Switch from "$lib/components/Switch.svelte";
 	import { getMcpServerFaviconUrl } from "$lib/utils/favicon";
 
-	// Check if this is a WASM server
-	const isWasmServer = $derived(server.type === "wasm");
-
 	interface Props {
 		server: MCPServer;
 		isSelected: boolean;
 	}
 
 	let { server, isSelected }: Props = $props();
+
+	// Check if this is a WASM server
+	const isWasmServer = $derived(server.type === "wasm");
 
 	let isLoadingHealth = $state(false);
 

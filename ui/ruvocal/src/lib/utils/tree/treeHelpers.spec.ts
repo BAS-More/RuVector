@@ -37,7 +37,7 @@ export const insertLegacyConversation = async () => {
 			},
 		],
 	});
-	return res.insertedId;
+	return res.insertedId.toString();
 };
 
 export const insertLinearBranchConversation = async () => {
@@ -81,7 +81,7 @@ export const insertLinearBranchConversation = async () => {
 			},
 		],
 	});
-	return res.insertedId;
+	return res.insertedId.toString();
 };
 
 export const insertSideBranchesConversation = async () => {
@@ -146,7 +146,7 @@ export const insertSideBranchesConversation = async () => {
 			},
 		],
 	});
-	return res.insertedId;
+	return res.insertedId.toString();
 };
 
 describe("inserting conversations", () => {

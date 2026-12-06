@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Message, MessageFile } from "$lib/types/Message";
-	import { onDestroy } from "svelte";
+	import { onDestroy, untrack } from "svelte";
 
 	import IconOmni from "$lib/components/icons/IconOmni.svelte";
 	import IconCheap from "$lib/components/icons/IconCheap.svelte";
@@ -281,7 +281,7 @@
 
 	// Force scroll to bottom when user sends a new message
 	// Pattern: user message + empty assistant message are added together
-	let prevMessageCount = $state(messages.length);
+	let prevMessageCount = $state(untrack(() => messages.length));
 	let forceReattach = $state(0);
 	$effect(() => {
 		if (messages.length > prevMessageCount) {

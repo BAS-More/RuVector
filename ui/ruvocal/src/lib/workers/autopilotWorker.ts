@@ -179,11 +179,11 @@ self.onmessage = async (e: MessageEvent<AutopilotWorkerIncoming>) => {
 				return;
 			}
 
-			const reader = response.body!.getReader();
+			const reader = (response.body as NonNullable<typeof response.body>).getReader();
 			const decoder = new TextDecoder();
 			let buffer = "";
 
-			while (true) {
+			for (;;) {
 				const { done, value } = await reader.read();
 				if (done) break;
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte";
 	import { invalidateAll } from "$app/navigation";
 	import { page } from "$app/state";
 	import { base } from "$app/paths";
@@ -12,7 +13,9 @@
 	let { models, currentModel }: Props = $props();
 
 	let selectedModelId = $state(
-		models.map((m) => m.id).includes(currentModel.id) ? currentModel.id : models[0].id
+		untrack(() =>
+			models.map((m) => m.id).includes(currentModel.id) ? currentModel.id : models[0].id
+		)
 	);
 
 	async function handleModelChange() {

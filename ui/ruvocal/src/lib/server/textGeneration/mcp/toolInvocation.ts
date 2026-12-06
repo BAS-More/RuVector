@@ -1266,21 +1266,26 @@ export async function* executeToolCalls({
 				paramsClean: p.paramsClean,
 				...(wasmResult.success ? {} : { error: wasmResult.error }),
 			});
-			updatesQueue.push({
-				type: MessageUpdateType.Tool,
-				subtype: wasmResult.success ? MessageToolUpdateType.Result : MessageToolUpdateType.Error,
-				uuid: p.uuid,
-				...(wasmResult.success
+			updatesQueue.push(
+				wasmResult.success
 					? {
+							type: MessageUpdateType.Tool,
+							subtype: MessageToolUpdateType.Result,
+							uuid: p.uuid,
 							result: {
-								status,
+								status: status as ToolResultStatus.Success,
 								call: { name: p.call.name, parameters: p.paramsClean },
 								outputs: [{ text: outputText } as unknown as Record<string, unknown>],
 								display: true,
 							},
 						}
-					: { message: wasmResult.error || "Unknown error" }),
-			});
+					: {
+							type: MessageUpdateType.Tool,
+							subtype: MessageToolUpdateType.Error,
+							uuid: p.uuid,
+							message: wasmResult.error || "Unknown error",
+						}
+			);
 			logger.info(
 				{
 					tool: mappingEntry.tool,

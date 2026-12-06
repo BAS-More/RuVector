@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte";
 	import type { KeyValuePair } from "$lib/types/Tool";
 	import {
 		validateMcpServerUrl,
@@ -38,9 +39,11 @@
 		submitLabel = "Add Server",
 	}: Props = $props();
 
-	let name = $state(initialName);
-	let url = $state(initialUrl);
-	let headers = $state<KeyValuePair[]>(initialHeaders.length > 0 ? [...initialHeaders] : []);
+	let name = $state(untrack(() => initialName));
+	let url = $state(untrack(() => initialUrl));
+	let headers = $state<KeyValuePair[]>(
+		untrack(() => (initialHeaders.length > 0 ? [...initialHeaders] : []))
+	);
 	let showHeaderValues = $state<Record<number, boolean>>({});
 	let error = $state<string | null>(null);
 	let showPresets = $state(true);

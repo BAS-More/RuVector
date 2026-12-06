@@ -213,7 +213,7 @@ function jsonbPath(dotPath: string): string {
 	if (parts.length === 1) return col;
 	// JSONB deep access: data->'messages'->>'from'
 	const jsonParts = parts.slice(1);
-	const last = jsonParts.pop()!;
+	const last = jsonParts.pop() as string;
 	let expr = col;
 	for (const p of jsonParts) {
 		expr += `->'${p}'`;
@@ -235,8 +235,6 @@ function updateToSet(update: Record<string, unknown>, startIdx: number): UpdateO
 	const setClauses: string[] = [];
 	const values: unknown[] = [];
 	let idx = startIdx;
-
-	const setFields = (update.$set as Record<string, unknown>) ?? update;
 
 	// If update has no operators, treat the whole thing as $set
 	const hasOperators = Object.keys(update).some((k) => k.startsWith("$"));
@@ -355,7 +353,7 @@ export class PostgresCollection<T extends Record<string, unknown>> {
 		const id = doc._id
 			? typeof doc._id === "string"
 				? doc._id
-				: (doc._id as ObjectId).toString()
+				: (doc._id as unknown as ObjectId).toString()
 			: randomUUID();
 
 		const entries = Object.entries(doc).filter(([k]) => k !== "_id");
