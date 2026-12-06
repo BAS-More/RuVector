@@ -142,9 +142,9 @@ pub struct MidstreamStatus {
 pub fn collect_status(state: &AppState) -> MidstreamStatus {
     let metrics = state.nano_scheduler.metrics();
     let attractor_count = state.attractor_results.read().len();
-    let solver = state.temporal_solver.read();
-    // TemporalSolver doesn't expose input_size directly; use a sentinel
-    let _ = &solver; // read lock held briefly
+    // TemporalSolver doesn't expose input_size directly; use a sentinel.
+    // The read guard is held until the end of this function, as before.
+    let _solver = state.temporal_solver.read();
 
     MidstreamStatus {
         scheduler_total_ticks: metrics.total_ticks,

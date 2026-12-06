@@ -195,11 +195,9 @@ impl TrustedKeyStore {
     /// Checks if a public key is trusted.
     #[must_use]
     pub fn is_trusted(&self, public_key: &[u8; 32], current_time_ns: u64) -> bool {
-        for i in 0..self.count {
-            if let Some(ref trusted) = self.keys[i] {
-                if &trusted.key == public_key && !trusted.is_expired(current_time_ns) {
-                    return true;
-                }
+        for trusted in self.keys[..self.count].iter().flatten() {
+            if &trusted.key == public_key && !trusted.is_expired(current_time_ns) {
+                return true;
             }
         }
         false

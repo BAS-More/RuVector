@@ -28,7 +28,7 @@
 // tests; the instruction wrappers below become diverging stubs there.
 #![cfg_attr(
     not(target_arch = "aarch64"),
-    allow(unreachable_code, unused_variables)
+    allow(unreachable_code, unused_variables, clippy::never_loop)
 )]
 
 /// Emit AArch64 inline assembly.

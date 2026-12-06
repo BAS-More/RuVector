@@ -30,17 +30,15 @@ pub fn execute<B: ShellBackend>(backend: &B) -> String {
         return String::from("No vector stores configured.");
     }
 
-    let avg_dims = if stats.store_count > 0 {
-        stats.total_dimensions / stats.store_count
-    } else {
-        0
-    };
+    let avg_dims = stats
+        .total_dimensions
+        .checked_div(stats.store_count)
+        .unwrap_or(0);
 
-    let bytes_per_vector = if stats.vector_count > 0 {
-        stats.memory_bytes / stats.vector_count
-    } else {
-        0
-    };
+    let bytes_per_vector = stats
+        .memory_bytes
+        .checked_div(stats.vector_count)
+        .unwrap_or(0);
 
     let read_write_ratio = if stats.writes > 0 {
         stats.reads as f64 / stats.writes as f64

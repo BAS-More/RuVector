@@ -27,28 +27,12 @@ fn bench_slab_alloc(c: &mut Criterion) {
             slot_count,
             |b, &count| {
                 b.iter_with_setup(
-                    || {
-                        // Setup with enough backing for all slots
-                        let size = count * 72; // 64 bytes + alignment
-                        let backing = match size {
-                            s if s <= 1024 => {
-                                let b = StaticBacking::<1024>::new();
-                                Box::new(b) as Box<dyn FnOnce() -> _>
-                            }
-                            s if s <= 4096 => {
-                                let b = StaticBacking::<4096>::new();
-                                Box::new(move || SlabAllocator::new(b, 64, count).unwrap())
-                            }
-                            _ => {
-                                let b = StaticBacking::<32768>::new();
-                                Box::new(move || SlabAllocator::new(b, 64, count).unwrap())
-                            }
-                        };
-                        backing
-                    },
-                    |create_slab| {
-                        // Unfortunately we can't use the boxed closure directly
-                        // Just re-create for benchmark
+                    // Setup with enough backing for all slots (256 * 72 bytes fits in 32 KiB)
+                    || SlabAllocator::new(StaticBacking::<32768>::new(), 64, count).unwrap(),
+                    |mut slab| {
+                        for _ in 0..count {
+                            black_box(slab.alloc().unwrap());
+                        }
                     },
                 );
             },

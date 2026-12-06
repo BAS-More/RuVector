@@ -210,12 +210,12 @@ impl<const N: usize> OptimizedCapTable<N> {
 
         // Initialize with all slots free (all bits set to 1)
         let mut free_bitmap = [0u64; MAX_BITMAP_CHUNKS];
-        for i in 0..MAX_BITMAP_CHUNKS {
+        for (i, chunk) in free_bitmap.iter_mut().enumerate() {
             let remaining = N.saturating_sub(i * 64);
             if remaining >= 64 {
-                free_bitmap[i] = u64::MAX;
+                *chunk = u64::MAX;
             } else if remaining > 0 {
-                free_bitmap[i] = (1u64 << remaining) - 1;
+                *chunk = (1u64 << remaining) - 1;
             }
         }
 
