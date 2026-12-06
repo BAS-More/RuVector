@@ -199,10 +199,10 @@ impl MicroLoRA {
         // Simplified gradient: outer product scaled by quality
         // This approximates the true gradient for rank-1 LoRA
         for r in 0..self.rank {
-            for i in 0..self.hidden_dim {
+            for (i, g) in signal.gradient_estimate.iter().enumerate() {
                 let grad_idx = r * self.hidden_dim + i;
                 // Update up projection gradient (main target)
-                self.grad_up[grad_idx] += signal.gradient_estimate[i] * quality;
+                self.grad_up[grad_idx] += g * quality;
             }
         }
 

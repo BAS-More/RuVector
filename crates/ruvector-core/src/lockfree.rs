@@ -84,11 +84,7 @@ impl LockFreeStats {
             queries,
             inserts: self.inserts.load(Ordering::Relaxed),
             deletes: self.deletes.load(Ordering::Relaxed),
-            avg_latency_ns: if queries > 0 {
-                total_latency / queries
-            } else {
-                0
-            },
+            avg_latency_ns: total_latency.checked_div(queries).unwrap_or(0),
         }
     }
 }

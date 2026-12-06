@@ -141,9 +141,9 @@ fn svd_rank1(a: &Mat, max_iters: usize) -> (Vec<f32>, f32, Vec<f32>) {
     let mut v = vec![1.0 / (n as f32).sqrt(); n];
     for _ in 0..max_iters {
         let mut nv = vec![0.0; n];
-        for i in 0..n {
-            for j in 0..n {
-                nv[i] += ata.get(i, j) * v[j];
+        for (i, nvi) in nv.iter_mut().enumerate() {
+            for (j, vj) in v.iter().enumerate() {
+                *nvi += ata.get(i, j) * vj;
             }
         }
         let norm: f32 = nv.iter().map(|x| x * x).sum::<f32>().sqrt();
@@ -156,9 +156,9 @@ fn svd_rank1(a: &Mat, max_iters: usize) -> (Vec<f32>, f32, Vec<f32>) {
         v = nv;
     }
     let mut av = vec![0.0; a.rows];
-    for i in 0..a.rows {
-        for j in 0..a.cols {
-            av[i] += a.get(i, j) * v[j];
+    for (i, avi) in av.iter_mut().enumerate() {
+        for (j, vj) in v.iter().enumerate().take(a.cols) {
+            *avi += a.get(i, j) * vj;
         }
     }
     let sigma: f32 = av.iter().map(|x| x * x).sum::<f32>().sqrt();
@@ -178,10 +178,10 @@ fn svd_full(a: &Mat, iters: usize) -> (Mat, Vec<f32>, Mat) {
     for _ in 0..n {
         let (u, s, v) = svd_rank1(&res, iters);
         if s > 1e-10 {
-            for i in 0..res.rows {
-                for j in 0..res.cols {
+            for (i, &ui) in u.iter().enumerate().take(res.rows) {
+                for (j, &vj) in v.iter().enumerate().take(res.cols) {
                     let c = res.get(i, j);
-                    res.set(i, j, c - s * u[i] * v[j]);
+                    res.set(i, j, c - s * ui * vj);
                 }
             }
         }

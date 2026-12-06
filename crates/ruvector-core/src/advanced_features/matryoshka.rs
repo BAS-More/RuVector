@@ -293,22 +293,22 @@ impl MatryoshkaIndex {
         let query_full = &query[..self.config.full_dim];
         let query_full_norm = compute_norm(query_full);
 
-        let mut reranked: Vec<(VectorId, f32, Option<HashMap<String, serde_json::Value>>)> =
-            coarse_results
-                .into_iter()
-                .filter_map(|r| {
-                    let idx = self.id_map.get(&r.id)?;
-                    let entry = &self.entries[*idx];
-                    let sim = similarity(
-                        query_full,
-                        query_full_norm,
-                        &entry.embedding,
-                        entry.full_norm,
-                        self.config.metric,
-                    );
-                    Some((entry.id.clone(), sim, entry.metadata.clone()))
-                })
-                .collect();
+        type Reranked = (VectorId, f32, Option<HashMap<String, serde_json::Value>>);
+        let mut reranked: Vec<Reranked> = coarse_results
+            .into_iter()
+            .filter_map(|r| {
+                let idx = self.id_map.get(&r.id)?;
+                let entry = &self.entries[*idx];
+                let sim = similarity(
+                    query_full,
+                    query_full_norm,
+                    &entry.embedding,
+                    entry.full_norm,
+                    self.config.metric,
+                );
+                Some((entry.id.clone(), sim, entry.metadata.clone()))
+            })
+            .collect();
 
         reranked.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
         reranked.truncate(top_k);
