@@ -19,4 +19,4 @@ rvf-runtime = { path = "../rvf-runtime", features = ["std"] }
 criterion = { version = "0.5", features = ["html_reports"] }
 rand = "0.8"
 tempfile = "3"
-ed25519-dalek = { version = "2", features = ["rand_core"] }
+ed25519-dalek = "3"

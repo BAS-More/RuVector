@@ -373,7 +373,7 @@ mod tests {
         use ed25519_dalek::{Signer, SigningKey};
         let v = Verifier::new();
         let mut rng = rand::thread_rng();
-        let signing_key = SigningKey::generate(&mut rng);
+        let signing_key = SigningKey::from_bytes(&rand::Rng::gen(&mut rng));
         let message = b"test message for verification";
         let signature = signing_key.sign(message);
         let pub_key = signing_key.verifying_key().to_bytes();

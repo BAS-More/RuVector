@@ -14,6 +14,6 @@ rvf-quant = { path = "../../rvf-quant" }
 rvf-crypto = { path = "../../rvf-crypto" }
 rvf-runtime = { path = "../../rvf-runtime" }
 rvf-adapter-rvlite = { path = "../../rvf-adapters/rvlite" }
-ed25519-dalek = { version = "2", features = ["rand_core"] }
+ed25519-dalek = "3"
 rand = "0.8"
 tempfile = "3"
