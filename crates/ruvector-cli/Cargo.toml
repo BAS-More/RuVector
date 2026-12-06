@@ -60,7 +60,7 @@ toml = "0.8"
 
 # Data formats
 csv = "1.3"
-ndarray-npy = "0.9"
+ndarray-npy = { version = "0.9", default-features = false }  # .npy reading only; npz (zip) not used
 ndarray = { workspace = true }
 
 # Terminal colors
