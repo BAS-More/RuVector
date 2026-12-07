@@ -117,7 +117,7 @@ pub enum PreemptionBoundary {
 ///
 /// In a no_std environment, this is a simple wrapper around a microsecond counter.
 /// When the `std` feature is enabled, this uses `std::time::Instant`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 #[repr(transparent)]
 pub struct Instant(u64);
 
@@ -152,12 +152,6 @@ impl Instant {
     #[must_use]
     pub const fn add_duration(&self, duration: Duration) -> Self {
         Self(self.0.saturating_add(duration.as_micros()))
-    }
-}
-
-impl Default for Instant {
-    fn default() -> Self {
-        Self(0)
     }
 }
 

@@ -42,7 +42,9 @@ indicatif = { workspace = true }
 console = { workspace = true }
 
 # Async
-tokio = { workspace = true }
+# Declare what the CLI and MCP transport use instead of relying on other crates
+# to switch these tokio features on through feature unification.
+tokio = { workspace = true, features = ["io-std", "io-util", "net", "time"] }
 futures = { workspace = true }
 
 # Error handling
@@ -60,7 +62,7 @@ toml = "0.8"
 
 # Data formats
 csv = "1.3"
-ndarray-npy = "0.9"
+ndarray-npy = { version = "0.9", default-features = false }  # .npy reading only; npz (zip) not used
 ndarray = { workspace = true }
 
 # Terminal colors

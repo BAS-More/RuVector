@@ -873,8 +873,8 @@ mod tests {
         let int_lit = Literal::integer(42);
         assert_eq!(int_lit.as_integer(), Some(42));
 
-        let double_lit = Literal::double(3.14);
-        assert!((double_lit.as_double().unwrap() - 3.14).abs() < 0.001);
+        let double_lit = Literal::double(std::f64::consts::PI);
+        assert!((double_lit.as_double().unwrap() - std::f64::consts::PI).abs() < 0.001);
 
         let bool_lit = Literal::boolean(true);
         assert_eq!(bool_lit.as_boolean(), Some(true));

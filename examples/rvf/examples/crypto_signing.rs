@@ -27,7 +27,7 @@ fn main() {
     // ====================================================================
     println!("--- 1. Key Generation ---");
 
-    let signing_key = SigningKey::generate(&mut OsRng);
+    let signing_key = SigningKey::from_bytes(&{ let mut s = [0u8; 32]; rand::RngCore::fill_bytes(&mut OsRng, &mut s); s });
     let verifying_key = signing_key.verifying_key();
 
     println!("  Algorithm:    Ed25519");
@@ -100,7 +100,7 @@ fn main() {
     assert!(!valid_tampered_header, "tampered header should fail");
 
     // 4c. Wrong key
-    let wrong_key = SigningKey::generate(&mut OsRng);
+    let wrong_key = SigningKey::from_bytes(&{ let mut s = [0u8; 32]; rand::RngCore::fill_bytes(&mut OsRng, &mut s); s });
     let wrong_pubkey = wrong_key.verifying_key();
     let valid_wrong_key = verify_segment(&header, payload, &footer, &wrong_pubkey);
     println!(

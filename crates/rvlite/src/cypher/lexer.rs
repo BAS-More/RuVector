@@ -593,6 +593,9 @@ mod tests {
     }
 
     #[test]
+    // The literal 3.14 must match the lexed source text "3.14" exactly; it is
+    // not meant to be PI.
+    #[allow(clippy::approx_constant)]
     fn test_number() {
         let tokens = tokenize("42 3.14").unwrap();
         assert_eq!(tokens[0].kind, TokenKind::Integer(42));

@@ -51,13 +51,14 @@ impl Default for QueueHandle {
 ///
 /// Higher priority messages are delivered before lower priority messages
 /// when multiple messages are available.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 #[repr(u8)]
 pub enum MsgPriority {
     /// Lowest priority. Background messages, bulk transfers.
     Low = 0,
 
     /// Normal priority. Default for most messages.
+    #[default]
     Normal = 1,
 
     /// High priority. Time-sensitive messages.
@@ -79,12 +80,6 @@ impl MsgPriority {
             3 => Some(Self::Urgent),
             _ => None,
         }
-    }
-}
-
-impl Default for MsgPriority {
-    fn default() -> Self {
-        Self::Normal
     }
 }
 

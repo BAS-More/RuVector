@@ -451,7 +451,7 @@ fn main() {
     // ──────────────────────────────────────────────
     println!("--- Phase 9: Signed Memory Segments ---\n");
 
-    let bot_key = SigningKey::generate(&mut OsRng);
+    let bot_key = SigningKey::from_bytes(&{ let mut s = [0u8; 32]; rand::RngCore::fill_bytes(&mut OsRng, &mut s); s });
     let bot_pubkey = bot_key.verifying_key();
 
     let mut header = SegmentHeader::new(SegmentType::Vec as u8, 1);

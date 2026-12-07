@@ -695,6 +695,12 @@ pub struct CurriculumScheduler {
     inner: RustCurriculum,
 }
 
+impl Default for CurriculumScheduler {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[napi]
 impl CurriculumScheduler {
     /// Create an empty curriculum scheduler
@@ -875,6 +881,12 @@ impl HardNegativeMiner {
 #[napi]
 pub struct InBatchMiner {
     exclude_positive: bool,
+}
+
+impl Default for InBatchMiner {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[napi]

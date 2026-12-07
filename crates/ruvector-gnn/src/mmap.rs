@@ -746,7 +746,7 @@ mod tests {
 
         {
             let mut manager = MmapManager::new(&path, 64, 100).unwrap();
-            let embedding = vec![3.14f32; 64];
+            let embedding = vec![std::f32::consts::PI; 64];
             manager.set_embedding(10, &embedding);
             manager.flush_dirty().unwrap();
         }
@@ -755,8 +755,8 @@ mod tests {
         {
             let manager = MmapManager::new(&path, 64, 100).unwrap();
             let retrieved = manager.get_embedding(10);
-            assert_eq!(retrieved[0], 3.14);
-            assert_eq!(retrieved[63], 3.14);
+            assert_eq!(retrieved[0], std::f32::consts::PI);
+            assert_eq!(retrieved[63], std::f32::consts::PI);
         }
     }
 

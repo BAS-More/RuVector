@@ -114,9 +114,9 @@ fn bench_cache_miss_latency(c: &mut Criterion) {
             let result = linear_similarity_search(black_box(&cache), &query_embedding, 1);
             if result.is_empty() || result[0].1 < 0.95 {
                 // Cache miss - would need to process
-                black_box(process_new_image(black_box(&new_image)))
+                black_box(process_new_image(black_box(&new_image)));
             } else {
-                black_box(result[0].2.clone())
+                black_box(result[0].2.clone());
             }
         });
     });
@@ -138,7 +138,7 @@ fn bench_cache_insertion(c: &mut Criterion) {
             let key = format!("key_{}", counter);
             cache.insert(key.clone(), embedding);
             counter += 1;
-            black_box(&cache)
+            black_box(&cache);
         });
     });
 
@@ -151,7 +151,7 @@ fn bench_cache_insertion(c: &mut Criterion) {
             let key = format!("key_{}", counter);
             cache.insert(key, embedding);
             counter += 1;
-            black_box(&cache)
+            black_box(&cache);
         });
     });
 
@@ -173,7 +173,7 @@ fn bench_cache_updates(c: &mut Criterion) {
             let new_embedding = generate_random_embedding(512);
             cache.insert(key.clone(), new_embedding);
             idx += 1;
-            black_box(&cache)
+            black_box(&cache);
         });
     });
 

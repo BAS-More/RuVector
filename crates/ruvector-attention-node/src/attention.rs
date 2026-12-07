@@ -134,6 +134,9 @@ impl MultiHeadAttention {
         let d = dim as usize;
         let h = num_heads as usize;
 
+        // Kept as `%` on purpose: `is_multiple_of` treats num_heads == 0
+        // differently from the existing behaviour.
+        #[allow(clippy::manual_is_multiple_of)]
         if d % h != 0 {
             return Err(Error::from_reason(format!(
                 "Dimension {} must be divisible by number of heads {}",

@@ -399,13 +399,16 @@ mod candle_impl {
 
         /// Load model from HuggingFace Hub
         pub fn load_from_hub(&mut self, model_id: &str, config: &ModelConfig) -> Result<()> {
-            use hf_hub::{api::sync::Api, Repo, RepoType};
+            use hf_hub::{api::sync::ApiBuilder, Cache, Repo, RepoType};
 
             tracing::info!("Loading model from HuggingFace Hub: {}", model_id);
 
-            let api = Api::new().map_err(|e| {
-                RuvLLMError::Storage(format!("Failed to initialize HuggingFace API: {}", e))
-            })?;
+            // Honour HF_HOME as hf-hub 0.3's `Api::new()` did.
+            let api = ApiBuilder::from_cache(Cache::from_env())
+                .build()
+                .map_err(|e| {
+                    RuvLLMError::Storage(format!("Failed to initialize HuggingFace API: {}", e))
+                })?;
 
             let repo = api.repo(Repo::new(model_id.to_string(), RepoType::Model));
 

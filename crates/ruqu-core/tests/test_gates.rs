@@ -406,7 +406,7 @@ fn test_ry_pi_matrix() {
 
 #[test]
 fn test_ry_unitarity() {
-    let m = Gate::Ry(0, 2.718).matrix_1q().unwrap();
+    let m = Gate::Ry(0, std::f64::consts::E).matrix_1q().unwrap();
     assert_unitary_2x2(&m);
 }
 

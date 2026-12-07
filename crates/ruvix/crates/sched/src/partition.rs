@@ -301,10 +301,8 @@ impl<const M: usize> PartitionManager<M> {
 
     /// Starts a new scheduling epoch (resets all partition time slices).
     pub fn start_new_epoch(&mut self) {
-        for slot in &mut self.partitions {
-            if let Some(ref mut state) = slot {
-                state.reset_epoch();
-            }
+        for state in self.partitions.iter_mut().flatten() {
+            state.reset_epoch();
         }
         self.new_epoch = true;
     }
@@ -312,11 +310,9 @@ impl<const M: usize> PartitionManager<M> {
     /// Returns true if all partitions have exhausted their time slices.
     #[must_use]
     pub fn all_exhausted(&self) -> bool {
-        for slot in &self.partitions {
-            if let Some(ref state) = slot {
-                if state.enabled && state.has_ready_tasks() && !state.is_exhausted() {
-                    return false;
-                }
+        for state in self.partitions.iter().flatten() {
+            if state.enabled && state.has_ready_tasks() && !state.is_exhausted() {
+                return false;
             }
         }
         true
@@ -343,7 +339,7 @@ impl<const M: usize> PartitionManager<M> {
     fn find_partition_idx(&self, partition_id: u32) -> Option<usize> {
         self.partitions.iter().position(|slot| {
             slot.as_ref()
-                .map_or(false, |s| s.partition_id() == partition_id)
+                .is_some_and(|s| s.partition_id() == partition_id)
         })
     }
 }

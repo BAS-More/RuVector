@@ -14,7 +14,7 @@ fn bench_peak_memory_inference(c: &mut Criterion) {
             &(w, h),
             |b, &(width, height)| {
                 b.iter_with_large_drop(|| {
-                    let memory_tracker = MemoryTracker::new();
+                    let mut memory_tracker = MemoryTracker::new();
 
                     // Simulate model loading
                     let model = load_model();
@@ -55,7 +55,7 @@ fn bench_memory_per_batch_image(c: &mut Criterion) {
             &batch_size,
             |b, &size| {
                 b.iter_with_large_drop(|| {
-                    let memory_tracker = MemoryTracker::new();
+                    let mut memory_tracker = MemoryTracker::new();
 
                     let model = load_model();
                     let batch = create_batch(size, 384, 384);
@@ -80,7 +80,7 @@ fn bench_model_loading_memory(c: &mut Criterion) {
 
     group.bench_function("detection_model", |b| {
         b.iter_with_large_drop(|| {
-            let tracker = MemoryTracker::new();
+            let mut tracker = MemoryTracker::new();
             let model = load_detection_model();
             let memory = tracker.peak_usage();
             black_box((model, memory))
@@ -89,7 +89,7 @@ fn bench_model_loading_memory(c: &mut Criterion) {
 
     group.bench_function("recognition_model", |b| {
         b.iter_with_large_drop(|| {
-            let tracker = MemoryTracker::new();
+            let mut tracker = MemoryTracker::new();
             let model = load_recognition_model();
             let memory = tracker.peak_usage();
             black_box((model, memory))
@@ -98,7 +98,7 @@ fn bench_model_loading_memory(c: &mut Criterion) {
 
     group.bench_function("math_model", |b| {
         b.iter_with_large_drop(|| {
-            let tracker = MemoryTracker::new();
+            let mut tracker = MemoryTracker::new();
             let model = load_math_model();
             let memory = tracker.peak_usage();
             black_box((model, memory))
@@ -107,7 +107,7 @@ fn bench_model_loading_memory(c: &mut Criterion) {
 
     group.bench_function("all_models", |b| {
         b.iter_with_large_drop(|| {
-            let tracker = MemoryTracker::new();
+            let mut tracker = MemoryTracker::new();
             let detection = load_detection_model();
             let recognition = load_recognition_model();
             let math = load_math_model();
@@ -196,7 +196,7 @@ fn bench_cache_memory(c: &mut Criterion) {
             &cache_size,
             |b, &size| {
                 b.iter_with_large_drop(|| {
-                    let tracker = MemoryTracker::new();
+                    let mut tracker = MemoryTracker::new();
                     let cache = create_embedding_cache(size);
                     let memory = tracker.peak_usage();
                     black_box((cache, memory))
@@ -248,7 +248,7 @@ fn bench_tensor_layouts(c: &mut Criterion) {
 
     group.bench_function("hwc_layout", |b| {
         b.iter(|| {
-            let tracker = MemoryTracker::new();
+            let mut tracker = MemoryTracker::new();
             let tensor = create_hwc_tensor(size.0, size.1, size.2);
             let memory = tracker.peak_usage();
             black_box((tensor, memory))
@@ -257,7 +257,7 @@ fn bench_tensor_layouts(c: &mut Criterion) {
 
     group.bench_function("chw_layout", |b| {
         b.iter(|| {
-            let tracker = MemoryTracker::new();
+            let mut tracker = MemoryTracker::new();
             let tensor = create_chw_tensor(size.0, size.1, size.2);
             let memory = tracker.peak_usage();
             black_box((tensor, memory))
@@ -267,7 +267,7 @@ fn bench_tensor_layouts(c: &mut Criterion) {
     group.bench_function("layout_conversion", |b| {
         let hwc = create_hwc_tensor(size.0, size.1, size.2);
         b.iter(|| {
-            let tracker = MemoryTracker::new();
+            let mut tracker = MemoryTracker::new();
             let chw = convert_hwc_to_chw(&hwc, size.0, size.1, size.2);
             let memory = tracker.peak_usage();
             black_box((chw, memory))

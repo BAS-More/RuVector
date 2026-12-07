@@ -189,7 +189,15 @@ pub struct OptimizedCapTable<const N: usize = 256> {
 
 impl<const N: usize> OptimizedCapTable<N> {
     /// Number of u64 chunks needed for the bitmap.
-    const BITMAP_CHUNKS: usize = if N <= 64 { 1 } else if N <= 128 { 2 } else if N <= 192 { 3 } else { 4 };
+    const BITMAP_CHUNKS: usize = if N <= 64 {
+        1
+    } else if N <= 128 {
+        2
+    } else if N <= 192 {
+        3
+    } else {
+        4
+    };
 
     /// Creates a new empty capability table.
     ///
@@ -202,12 +210,12 @@ impl<const N: usize> OptimizedCapTable<N> {
 
         // Initialize with all slots free (all bits set to 1)
         let mut free_bitmap = [0u64; MAX_BITMAP_CHUNKS];
-        for i in 0..MAX_BITMAP_CHUNKS {
+        for (i, chunk) in free_bitmap.iter_mut().enumerate() {
             let remaining = N.saturating_sub(i * 64);
             if remaining >= 64 {
-                free_bitmap[i] = u64::MAX;
+                *chunk = u64::MAX;
             } else if remaining > 0 {
-                free_bitmap[i] = (1u64 << remaining) - 1;
+                *chunk = (1u64 << remaining) - 1;
             }
         }
 

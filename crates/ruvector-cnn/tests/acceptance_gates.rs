@@ -70,7 +70,7 @@ mod acceptance_gates {
 
             // Validate zero_point
             assert!(
-                params.zero_point >= -128 && params.zero_point <= 127,
+                (-128..=127).contains(&i32::from(params.zero_point)),
                 "GATE-1 FAILED ({}): Zero point {} out of range [-128, 127]",
                 name,
                 params.zero_point
@@ -360,7 +360,7 @@ mod acceptance_gates {
         // Validate global parameters
         assert!(global_params.scale.is_finite());
         assert!(global_params.scale > 0.0);
-        assert!(global_params.zero_point >= -128 && global_params.zero_point <= 127);
+        assert!((-128..=127).contains(&i32::from(global_params.zero_point)));
 
         println!(
             "✓ Global calibration: scale={:.6e}, zero_point={}",

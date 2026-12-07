@@ -216,7 +216,11 @@ pub fn build_mi_matrix(tpm: &[f64], n: usize) -> Vec<f64> {
 }
 
 /// Build MI edge list (i, j, weight) with threshold pruning.
-pub fn build_mi_edges(tpm: &[f64], n: usize, threshold: f64) -> (Vec<(usize, usize, f64)>, Vec<f64>) {
+pub fn build_mi_edges(
+    tpm: &[f64],
+    n: usize,
+    threshold: f64,
+) -> (Vec<(usize, usize, f64)>, Vec<f64>) {
     let marginal = marginal_distribution(tpm, n);
     let mut edges = Vec::new();
     for i in 0..n {

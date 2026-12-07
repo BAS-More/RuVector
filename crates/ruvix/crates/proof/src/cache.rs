@@ -232,30 +232,28 @@ impl ProofCache {
     ) -> ProofResult<CacheEntry> {
         let prefix = Self::hash_prefix(mutation_hash);
 
-        for entry in &mut self.entries {
-            if let Some(ref mut e) = entry {
-                if e.matches(prefix, nonce) {
-                    // Check if already consumed
-                    if e.consumed {
-                        self.stats.misses += 1;
-                        return Err(ProofError::NonceReused { nonce });
-                    }
-
-                    // Check expiry
-                    if e.is_expired(current_time_ns) {
-                        self.stats.misses += 1;
-                        return Err(ProofError::Expired {
-                            valid_until: e.expires_at_ns,
-                            current_time: current_time_ns,
-                        });
-                    }
-
-                    // Mark as consumed and return
-                    e.consumed = true;
-                    self.stats.hits += 1;
-                    self.stats.nonces_consumed += 1;
-                    return Ok(*e);
+        for e in self.entries.iter_mut().flatten() {
+            if e.matches(prefix, nonce) {
+                // Check if already consumed
+                if e.consumed {
+                    self.stats.misses += 1;
+                    return Err(ProofError::NonceReused { nonce });
                 }
+
+                // Check expiry
+                if e.is_expired(current_time_ns) {
+                    self.stats.misses += 1;
+                    return Err(ProofError::Expired {
+                        valid_until: e.expires_at_ns,
+                        current_time: current_time_ns,
+                    });
+                }
+
+                // Mark as consumed and return
+                e.consumed = true;
+                self.stats.hits += 1;
+                self.stats.nonces_consumed += 1;
+                return Ok(*e);
             }
         }
 
@@ -268,11 +266,9 @@ impl ProofCache {
     pub fn is_nonce_consumed(&self, mutation_hash: &[u8; 32], nonce: u64) -> bool {
         let prefix = Self::hash_prefix(mutation_hash);
 
-        for entry in &self.entries {
-            if let Some(ref e) = entry {
-                if e.matches(prefix, nonce) {
-                    return e.consumed;
-                }
+        for e in self.entries.iter().flatten() {
+            if e.matches(prefix, nonce) {
+                return e.consumed;
             }
         }
 
@@ -294,9 +290,7 @@ impl ProofCache {
 
     /// Clears all entries from the cache.
     pub fn clear(&mut self) {
-        for entry in &mut self.entries {
-            *entry = None;
-        }
+        self.entries.fill(None);
         self.count = 0;
         self.next_slot = 0;
     }

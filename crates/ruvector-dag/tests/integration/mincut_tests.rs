@@ -199,6 +199,9 @@ fn test_parallel_paths_mincut() {
 }
 
 #[test]
+// The `len() >= 0` check is a deliberate smoke assertion (analysis ran without
+// panicking); keep it as written rather than change what the test asserts.
+#[allow(clippy::absurd_extreme_comparisons)]
 fn test_bottleneck_ranking() {
     let mut dag = QueryDag::new();
 

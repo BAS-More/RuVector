@@ -114,7 +114,7 @@ fn stop_profiling(guard: pprof::ProfilerGuard<'static>, output_dir: &PathBuf) ->
     if let Ok(report) = guard.report().build() {
         let flamegraph_path = output_dir.join("flamegraph.svg");
         let mut file = File::create(&flamegraph_path)?;
-        report.flamegraph(&mut file)?;
+        write_flamegraph(&report, &mut file)?;
         println!("✓ Flamegraph saved to: {}", flamegraph_path.display());
 
         // Also generate a text report
@@ -125,6 +125,39 @@ fn stop_profiling(guard: pprof::ProfilerGuard<'static>, output_dir: &PathBuf) ->
         println!("✓ Profile report saved to: {}", profile_path.display());
     }
 
+    Ok(())
+}
+
+/// Render a pprof report as an SVG flamegraph.
+///
+/// Mirrors `pprof::Report::flamegraph` (folded stacks: thread name, then
+/// frames root-first, then the sample count) but uses inferno 0.12 directly,
+/// because pprof's `flamegraph` feature still depends on inferno 0.11.
+#[cfg(feature = "profiling")]
+fn write_flamegraph<W: std::io::Write>(report: &pprof::Report, writer: W) -> Result<()> {
+    use std::fmt::Write as _;
+
+    let lines: Vec<String> = report
+        .data
+        .iter()
+        .map(|(key, value)| {
+            let mut line = key.thread_name_or_id();
+            line.push(';');
+            for frame in key.frames.iter().rev() {
+                for symbol in frame.iter().rev() {
+                    let _ = write!(&mut line, "{};", symbol);
+                }
+            }
+            line.pop();
+            let _ = write!(&mut line, " {}", value);
+            line
+        })
+        .collect();
+
+    if !lines.is_empty() {
+        let mut options = inferno::flamegraph::Options::default();
+        inferno::flamegraph::from_lines(&mut options, lines.iter().map(String::as_str), writer)?;
+    }
     Ok(())
 }
 

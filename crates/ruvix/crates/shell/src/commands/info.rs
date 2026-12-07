@@ -61,13 +61,13 @@ mod tests {
 
     #[test]
     fn test_format_uptime_hours() {
-        assert_eq!(format_uptime(3600_000_000_000), "1h 0m 0s");
-        assert_eq!(format_uptime(3725_000_000_000), "1h 2m 5s");
+        assert_eq!(format_uptime(3_600_000_000_000), "1h 0m 0s");
+        assert_eq!(format_uptime(3_725_000_000_000), "1h 2m 5s");
     }
 
     #[test]
     fn test_format_uptime_days() {
-        assert_eq!(format_uptime(86400_000_000_000), "1d 0h 0m 0s");
-        assert_eq!(format_uptime(90125_000_000_000), "1d 1h 2m 5s");
+        assert_eq!(format_uptime(86_400_000_000_000), "1d 0h 0m 0s");
+        assert_eq!(format_uptime(90_125_000_000_000), "1d 1h 2m 5s");
     }
 }

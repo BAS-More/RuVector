@@ -72,12 +72,7 @@ impl OptimizedProofEntry {
     /// Creates a new valid entry.
     #[inline]
     #[must_use]
-    pub const fn new(
-        mutation_hash: [u8; 32],
-        nonce: u64,
-        proof_id: u32,
-        inserted_at: u64,
-    ) -> Self {
+    pub const fn new(mutation_hash: [u8; 32], nonce: u64, proof_id: u32, inserted_at: u64) -> Self {
         Self {
             mutation_hash,
             nonce,
@@ -215,7 +210,6 @@ impl OptimizedProofCache {
     /// Inserts a new proof into the cache (O(1) amortized).
     ///
     /// Uses open addressing with linear probing.
-    #[must_use]
     pub fn insert(
         &mut self,
         mutation_hash: [u8; 32],
@@ -266,7 +260,6 @@ impl OptimizedProofCache {
     /// - Single hash computation
     /// - Minimal cache line accesses
     /// - Single atomic write for consumption
-    #[must_use]
     pub fn verify_and_consume(
         &mut self,
         mutation_hash: &[u8; 32],

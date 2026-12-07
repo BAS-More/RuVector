@@ -81,7 +81,11 @@ sysinfo = "0.31"
 jemalloc-ctl = { version = "0.5", optional = true }
 
 # Profiling
-pprof = { version = "0.13", features = ["flamegraph", "criterion"], optional = true }
+# pprof's own "flamegraph" feature pins inferno 0.11 -> quick-xml 0.26
+# (RUSTSEC-2026-0194/0195), so the flamegraph is rendered with inferno 0.12
+# directly (see src/bin/profiling_benchmark.rs).
+pprof = { version = "0.13", features = ["criterion"], optional = true }
+inferno = { version = "0.12", default-features = false, features = ["nameattr"], optional = true }
 
 # Async
 tokio = { workspace = true }
@@ -96,4 +100,4 @@ tempfile = "3.13"
 [features]
 default = []
 hdf5-datasets = ["hdf5"]
-profiling = ["pprof", "jemalloc-ctl"]
+profiling = ["pprof", "inferno", "jemalloc-ctl"]

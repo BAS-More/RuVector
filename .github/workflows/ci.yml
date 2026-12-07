@@ -70,7 +70,14 @@ jobs:
   test:
     name: Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # A cold `cargo test --workspace` build does not fit in 30 minutes, and a
+    # cancelled job never saves its rust-cache, so every run started cold.
+    timeout-minutes: 60
+    env:
+      # No debug info and no incremental artifacts: faster compile and link,
+      # smaller cache. Every test still runs.
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
     steps:
       - uses: actions/checkout@v4
 

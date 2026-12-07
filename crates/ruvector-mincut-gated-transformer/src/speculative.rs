@@ -733,7 +733,7 @@ mod tests {
         // Path 2: 0 -> 2
 
         // Token 0 can only attend to itself
-        assert!(mask[0 * 4 + 0]); // 0 -> 0
+        assert!(mask[0]); // 0 -> 0
 
         // Token 1 can attend to 0 and 1
         assert!(mask[1 * 4 + 0]); // 1 -> 0

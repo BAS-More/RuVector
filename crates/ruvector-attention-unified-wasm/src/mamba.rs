@@ -536,8 +536,8 @@ mod tests {
         assert_eq!(s.len(), 9); // 3x3 attention matrix
 
         // Causal: upper triangle should be 0
-        assert_eq!(s[0 * 3 + 1], 0.0); // t=0 cannot attend to t=1
-        assert_eq!(s[0 * 3 + 2], 0.0); // t=0 cannot attend to t=2
+        assert_eq!(s[1], 0.0); // t=0 cannot attend to t=1
+        assert_eq!(s[2], 0.0); // t=0 cannot attend to t=2
     }
 
     #[wasm_bindgen_test]

@@ -6,13 +6,13 @@
 //! - Region layout hash
 //! - Boot timestamp
 
-use sha2::{Sha256, Digest};
+use sha2::{Digest, Sha256};
 
 /// Boot attestation entry recorded as the first witness log entry.
 ///
 /// Contains cryptographic hashes of the initial system state
 /// for later verification and audit.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[repr(C)]
 pub struct BootAttestation {
     /// SHA-256 hash of the RVF package that was booted.
@@ -85,13 +85,13 @@ impl BootAttestation {
     #[must_use]
     pub fn hash(&self) -> [u8; 32] {
         let mut hasher = Sha256::new();
-        hasher.update(&self.rvf_hash);
-        hasher.update(&self.capability_table_hash);
-        hasher.update(&self.region_layout_hash);
-        hasher.update(&self.boot_timestamp_ns.to_le_bytes());
-        hasher.update(&self.boot_sequence.to_le_bytes());
-        hasher.update(&self.platform_id.to_le_bytes());
-        hasher.update(&self.reserved);
+        hasher.update(self.rvf_hash);
+        hasher.update(self.capability_table_hash);
+        hasher.update(self.region_layout_hash);
+        hasher.update(self.boot_timestamp_ns.to_le_bytes());
+        hasher.update(self.boot_sequence.to_le_bytes());
+        hasher.update(self.platform_id.to_le_bytes());
+        hasher.update(self.reserved);
 
         let result = hasher.finalize();
         let mut hash = [0u8; 32];
@@ -131,18 +131,18 @@ impl BootAttestation {
         region_layout_hash.copy_from_slice(&bytes[64..96]);
 
         let boot_timestamp_ns = u64::from_le_bytes([
-            bytes[96], bytes[97], bytes[98], bytes[99],
-            bytes[100], bytes[101], bytes[102], bytes[103],
+            bytes[96], bytes[97], bytes[98], bytes[99], bytes[100], bytes[101], bytes[102],
+            bytes[103],
         ]);
 
         let boot_sequence = u64::from_le_bytes([
-            bytes[104], bytes[105], bytes[106], bytes[107],
-            bytes[108], bytes[109], bytes[110], bytes[111],
+            bytes[104], bytes[105], bytes[106], bytes[107], bytes[108], bytes[109], bytes[110],
+            bytes[111],
         ]);
 
         let platform_id = u64::from_le_bytes([
-            bytes[112], bytes[113], bytes[114], bytes[115],
-            bytes[116], bytes[117], bytes[118], bytes[119],
+            bytes[112], bytes[113], bytes[114], bytes[115], bytes[116], bytes[117], bytes[118],
+            bytes[119],
         ]);
 
         let mut reserved = [0u8; 16];
@@ -163,20 +163,6 @@ impl BootAttestation {
     #[must_use]
     pub fn verify(&self, expected_rvf_hash: &[u8; 32]) -> bool {
         self.rvf_hash == *expected_rvf_hash
-    }
-}
-
-impl Default for BootAttestation {
-    fn default() -> Self {
-        Self {
-            rvf_hash: [0u8; 32],
-            capability_table_hash: [0u8; 32],
-            region_layout_hash: [0u8; 32],
-            boot_timestamp_ns: 0,
-            boot_sequence: 0,
-            platform_id: 0,
-            reserved: [0u8; 16],
-        }
     }
 }
 
@@ -320,13 +306,13 @@ impl AttestationEntry {
     #[must_use]
     pub fn hash(&self) -> [u8; 32] {
         let mut hasher = Sha256::new();
-        hasher.update(&[self.entry_type as u8]);
-        hasher.update(&self.data_hash);
-        hasher.update(&self.timestamp_ns.to_le_bytes());
-        hasher.update(&self.task_id.to_le_bytes());
-        hasher.update(&self.component_id.to_le_bytes());
-        hasher.update(&self.flags.0.to_le_bytes());
-        hasher.update(&self.reserved);
+        hasher.update([self.entry_type as u8]);
+        hasher.update(self.data_hash);
+        hasher.update(self.timestamp_ns.to_le_bytes());
+        hasher.update(self.task_id.to_le_bytes());
+        hasher.update(self.component_id.to_le_bytes());
+        hasher.update(self.flags.0.to_le_bytes());
+        hasher.update(self.reserved);
 
         let result = hasher.finalize();
         let mut hash = [0u8; 32];
@@ -355,12 +341,7 @@ mod tests {
 
     #[test]
     fn test_boot_attestation_creation() {
-        let att = BootAttestation::new(
-            [1u8; 32],
-            [2u8; 32],
-            [3u8; 32],
-            1234567890,
-        );
+        let att = BootAttestation::new([1u8; 32], [2u8; 32], [3u8; 32], 1234567890);
 
         assert_eq!(att.rvf_hash, [1u8; 32]);
         assert_eq!(att.capability_table_hash, [2u8; 32]);
@@ -370,12 +351,7 @@ mod tests {
 
     #[test]
     fn test_boot_attestation_serialization() {
-        let att = BootAttestation::new(
-            [0xAA; 32],
-            [0xBB; 32],
-            [0xCC; 32],
-            999999999,
-        );
+        let att = BootAttestation::new([0xAA; 32], [0xBB; 32], [0xCC; 32], 999999999);
 
         let bytes = att.to_bytes();
         let recovered = BootAttestation::from_bytes(&bytes).unwrap();

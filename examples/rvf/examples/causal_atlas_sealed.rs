@@ -254,7 +254,7 @@ fn main() {
     // ====================================================================
     println!("\n--- 5. Attestation (Ed25519 Signature) ---");
 
-    let signing_key = SigningKey::generate(&mut OsRng);
+    let signing_key = SigningKey::from_bytes(&{ let mut s = [0u8; 32]; rand::RngCore::fill_bytes(&mut OsRng, &mut s); s });
     let verifying_key = signing_key.verifying_key();
 
     let mut header = SegmentHeader::new(SegmentType::Vec as u8, 1);
