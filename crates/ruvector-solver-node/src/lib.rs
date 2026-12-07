@@ -555,6 +555,7 @@ fn solve_cg(
 }
 
 /// Dispatch to the appropriate solver based on algorithm selection.
+#[allow(clippy::too_many_arguments)] // private CSR-dispatch helper; mirrors the solver fn signatures
 fn dispatch_solver(
     algo: Algorithm,
     row_ptrs: &[usize],
@@ -645,6 +646,12 @@ fn dispatch_solver(
 pub struct NapiSolver {
     default_tolerance: f64,
     default_max_iterations: usize,
+}
+
+impl Default for NapiSolver {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 #[napi]
@@ -870,8 +877,8 @@ impl NapiSolver {
             // Compute out-degrees for row-stochastic normalization.
             let mut out_degree = vec![0.0f64; num_nodes];
             for i in 0..num_nodes {
-                for idx in row_ptrs[i]..row_ptrs[i + 1] {
-                    out_degree[i] += values[idx];
+                for v in &values[row_ptrs[i]..row_ptrs[i + 1]] {
+                    out_degree[i] += v;
                 }
             }
 
@@ -903,8 +910,8 @@ impl NapiSolver {
 
                 if dangling_sum > 0.0 {
                     let dangling_contrib = damping * dangling_sum / num_nodes as f64;
-                    for i in 0..num_nodes {
-                        new_rank[i] += dangling_contrib;
+                    for r in new_rank.iter_mut() {
+                        *r += dangling_contrib;
                     }
                 }
 

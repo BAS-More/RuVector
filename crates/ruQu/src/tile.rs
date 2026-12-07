@@ -1524,7 +1524,11 @@ impl TileZero {
     /// deterministically derived from secure key material.
     pub fn with_random_key(thresholds: GateThresholds) -> Self {
         use rand::rngs::OsRng;
-        let signing_key = SigningKey::generate(&mut OsRng);
+        let signing_key = SigningKey::from_bytes(&{
+            let mut s = [0u8; 32];
+            rand::RngCore::fill_bytes(&mut OsRng, &mut s);
+            s
+        });
         Self::with_signing_key(thresholds, signing_key)
     }
 

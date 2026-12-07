@@ -524,7 +524,7 @@ mod tests {
 
         // All values should be non-zero and in valid range
         for &q in &output {
-            assert!(q >= -128 && q <= 127);
+            assert!((-128..=127).contains(&i32::from(q)));
         }
     }
 

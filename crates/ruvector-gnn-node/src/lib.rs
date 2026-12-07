@@ -168,6 +168,12 @@ pub struct TensorCompress {
     inner: RustTensorCompress,
 }
 
+impl Default for TensorCompress {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[napi]
 impl TensorCompress {
     /// Create a new tensor compressor

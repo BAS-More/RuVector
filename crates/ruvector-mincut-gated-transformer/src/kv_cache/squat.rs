@@ -157,7 +157,7 @@ impl SQuatQuantizer {
                     // Top-right: H
                     // Bottom-left: H
                     // Bottom-right: -H
-                    basis[i * dim + j] = val;
+                    // (top-left basis[i * dim + j] already holds `val`)
                     basis[i * dim + (j + size)] = val;
                     basis[(i + size) * dim + j] = val;
                     basis[(i + size) * dim + (j + size)] = -val;

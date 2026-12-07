@@ -167,8 +167,8 @@ mod tests {
         assert_eq!(int_val.as_int(), Some(42));
         assert_eq!(int_val.as_float(), Some(42.0));
 
-        let float_val = PropertyValue::Float(3.14);
-        assert_eq!(float_val.as_float(), Some(3.14));
+        let float_val = PropertyValue::Float(std::f64::consts::PI);
+        assert_eq!(float_val.as_float(), Some(std::f64::consts::PI));
 
         let str_val = PropertyValue::String("hello".to_string());
         assert_eq!(str_val.as_str(), Some("hello"));
@@ -179,8 +179,8 @@ mod tests {
         let _: PropertyValue = true.into();
         let _: PropertyValue = 42i64.into();
         let _: PropertyValue = 42i32.into();
-        let _: PropertyValue = 3.14f64.into();
-        let _: PropertyValue = 3.14f32.into();
+        let _: PropertyValue = std::f64::consts::PI.into();
+        let _: PropertyValue = std::f32::consts::PI.into();
         let _: PropertyValue = "test".into();
         let _: PropertyValue = "test".to_string().into();
     }

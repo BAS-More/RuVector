@@ -170,7 +170,7 @@ pub async fn batch_attention_compute(
     })
     .await
     .map_err(|e| Error::from_reason(e.to_string()))?
-    .map_err(|e| Error::from_reason(e))?;
+    .map_err(Error::from_reason)?;
 
     let elapsed_ms = start.elapsed().as_secs_f64() * 1000.0;
     let throughput = batch_size as f64 / start.elapsed().as_secs_f64();
@@ -225,7 +225,7 @@ pub async fn batch_flash_attention_compute(
     })
     .await
     .map_err(|e| Error::from_reason(e.to_string()))?
-    .map_err(|e| Error::from_reason(e))?;
+    .map_err(Error::from_reason)?;
 
     let elapsed_ms = start.elapsed().as_secs_f64() * 1000.0;
     let throughput = batch_size as f64 / start.elapsed().as_secs_f64();
@@ -337,7 +337,7 @@ pub async fn parallel_attention_compute(
     })
     .await
     .map_err(|e| Error::from_reason(e.to_string()))?
-    .map_err(|e| Error::from_reason(e))?;
+    .map_err(Error::from_reason)?;
 
     let elapsed_ms = start.elapsed().as_secs_f64() * 1000.0;
     let throughput = batch_size as f64 / start.elapsed().as_secs_f64();
@@ -521,7 +521,7 @@ pub async fn benchmark_attention(
 
         BenchmarkResult {
             name,
-            iterations: iterations,
+            iterations,
             total_ms,
             avg_ms,
             ops_per_sec,

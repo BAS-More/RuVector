@@ -47,7 +47,7 @@ impl Default for SubscriptionHandle {
 }
 
 /// Type of sensor data source.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[repr(u8)]
 pub enum SensorType {
     /// Camera/video sensor.
@@ -72,6 +72,7 @@ pub enum SensorType {
     SystemMetrics = 6,
 
     /// Custom/user-defined sensor type.
+    #[default]
     Custom = 255,
 }
 
@@ -107,12 +108,6 @@ impl SensorType {
             255 => Some(Self::Custom),
             _ => None,
         }
-    }
-}
-
-impl Default for SensorType {
-    fn default() -> Self {
-        Self::Custom
     }
 }
 

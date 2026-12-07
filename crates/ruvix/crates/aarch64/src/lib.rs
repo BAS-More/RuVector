@@ -24,6 +24,30 @@
 
 #![no_std]
 #![deny(unsafe_op_in_unsafe_fn)]
+// On non-AArch64 hosts the crate is only built to run its pure-logic unit
+// tests; the instruction wrappers below become diverging stubs there.
+#![cfg_attr(
+    not(target_arch = "aarch64"),
+    allow(unreachable_code, unused_variables, clippy::never_loop)
+)]
+
+/// Emit AArch64 inline assembly.
+///
+/// On AArch64 this is exactly `core::arch::asm!`. On any other host
+/// architecture the instructions do not exist, so the call site panics
+/// instead; this lets `cargo test --workspace` build the crate on x86_64 CI.
+macro_rules! aarch64_asm {
+    ($($tokens:tt)*) => {{
+        #[cfg(target_arch = "aarch64")]
+        {
+            core::arch::asm!($($tokens)*)
+        }
+        #[cfg(not(target_arch = "aarch64"))]
+        {
+            unreachable!("AArch64 instruction executed on a non-AArch64 host")
+        }
+    }};
+}
 
 pub mod boot;
 pub mod exception;

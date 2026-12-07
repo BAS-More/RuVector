@@ -84,12 +84,7 @@ pub struct ProofCacheEntry {
 impl ProofCacheEntry {
     /// Creates a new cache entry.
     #[must_use]
-    pub const fn new(
-        proof_id: u32,
-        inserted_at: u64,
-        nonce: u64,
-        mutation_hash: [u8; 32],
-    ) -> Self {
+    pub const fn new(proof_id: u32, inserted_at: u64, nonce: u64, mutation_hash: [u8; 32]) -> Self {
         Self {
             proof_id,
             inserted_at,
@@ -179,7 +174,6 @@ impl ProofCache {
     ///
     /// - `CacheError::DuplicateEntry` if an entry with the same (mutation_hash, nonce) exists
     /// - `CacheError::CacheFull` if the cache is at capacity and no expired entries can be evicted
-    #[must_use]
     pub fn insert(
         &mut self,
         mutation_hash: [u8; 32],
@@ -188,8 +182,8 @@ impl ProofCache {
         current_time_ns: u64,
     ) -> Result<(), CacheError> {
         // First pass: check for duplicates and evict expired entries
-        for i in 0..PROOF_CACHE_MAX_ENTRIES {
-            if let Some(ref entry) = self.entries[i] {
+        for slot in &mut self.entries {
+            if let Some(ref entry) = *slot {
                 // Check for duplicate
                 if entry.matches(&mutation_hash, nonce) && !entry.consumed {
                     return Err(CacheError::DuplicateEntry);
@@ -197,20 +191,14 @@ impl ProofCache {
 
                 // Evict expired or consumed entries
                 if entry.is_expired(current_time_ns) || entry.consumed {
-                    self.entries[i] = None;
+                    *slot = None;
                     self.count = self.count.saturating_sub(1);
                 }
             }
         }
 
         // Find an empty slot
-        let mut slot = None;
-        for i in 0..PROOF_CACHE_MAX_ENTRIES {
-            if self.entries[i].is_none() {
-                slot = Some(i);
-                break;
-            }
-        }
+        let slot = self.entries.iter().position(|e| e.is_none());
 
         match slot {
             Some(i) => {
@@ -251,7 +239,6 @@ impl ProofCache {
     /// - `CacheError::NotFound` if no matching entry exists
     /// - `CacheError::Expired` if the entry's TTL has passed
     /// - `CacheError::NonceConsumed` if the nonce was already used
-    #[must_use]
     pub fn verify_and_consume(
         &mut self,
         mutation_hash: &[u8; 32],
@@ -297,12 +284,9 @@ impl ProofCache {
     /// Note: This does NOT consume the nonce.
     #[must_use]
     pub fn exists(&self, mutation_hash: &[u8; 32], nonce: u64, current_time_ns: u64) -> bool {
-        for entry in &self.entries {
-            if let Some(ref e) = entry {
-                if e.matches(mutation_hash, nonce) && !e.consumed && !e.is_expired(current_time_ns)
-                {
-                    return true;
-                }
+        for e in self.entries.iter().flatten() {
+            if e.matches(mutation_hash, nonce) && !e.consumed && !e.is_expired(current_time_ns) {
+                return true;
             }
         }
         false
@@ -312,10 +296,10 @@ impl ProofCache {
     ///
     /// This can be called periodically to clean up the cache.
     pub fn evict_expired(&mut self, current_time_ns: u64) {
-        for i in 0..PROOF_CACHE_MAX_ENTRIES {
-            if let Some(ref entry) = self.entries[i] {
+        for slot in &mut self.entries {
+            if let Some(ref entry) = *slot {
                 if entry.is_expired(current_time_ns) || entry.consumed {
-                    self.entries[i] = None;
+                    *slot = None;
                     self.count = self.count.saturating_sub(1);
                 }
             }
@@ -324,9 +308,7 @@ impl ProofCache {
 
     /// Clears all entries from the cache.
     pub fn clear(&mut self) {
-        for i in 0..PROOF_CACHE_MAX_ENTRIES {
-            self.entries[i] = None;
-        }
+        self.entries.fill(None);
         self.count = 0;
     }
 
@@ -337,15 +319,13 @@ impl ProofCache {
         let mut expired = 0;
         let mut consumed = 0;
 
-        for entry in &self.entries {
-            if let Some(ref e) = entry {
-                if e.consumed {
-                    consumed += 1;
-                } else if e.is_expired(current_time_ns) {
-                    expired += 1;
-                } else {
-                    active += 1;
-                }
+        for e in self.entries.iter().flatten() {
+            if e.consumed {
+                consumed += 1;
+            } else if e.is_expired(current_time_ns) {
+                expired += 1;
+            } else {
+                active += 1;
             }
         }
 
@@ -421,13 +401,17 @@ mod tests {
         cache.insert(mutation_hash, nonce, 1, time).unwrap();
 
         // First verification succeeds
-        assert!(cache.verify_and_consume(&mutation_hash, nonce, time).is_ok());
+        assert!(cache
+            .verify_and_consume(&mutation_hash, nonce, time)
+            .is_ok());
 
         // Insert again with same nonce (should succeed since old entry was removed)
         cache.insert(mutation_hash, nonce, 2, time).unwrap();
 
         // Second verification should succeed (new entry)
-        assert!(cache.verify_and_consume(&mutation_hash, nonce, time).is_ok());
+        assert!(cache
+            .verify_and_consume(&mutation_hash, nonce, time)
+            .is_ok());
     }
 
     #[test]
@@ -439,7 +423,9 @@ mod tests {
         let proof_id = 10u32;
         let insert_time = 1_000_000u64;
 
-        cache.insert(mutation_hash, nonce, proof_id, insert_time).unwrap();
+        cache
+            .insert(mutation_hash, nonce, proof_id, insert_time)
+            .unwrap();
 
         // Verify within TTL (50ms later)
         let time_within_ttl = insert_time + 50_000_000;

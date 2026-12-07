@@ -204,7 +204,7 @@ pub struct JsSearchResult {
 impl From<SearchResult> for JsSearchResult {
     fn from(result: SearchResult) -> Self {
         // Convert Vec<f32> to Float32Array
-        let vector = result.vector.map(|v| Float32Array::new(v));
+        let vector = result.vector.map(Float32Array::new);
 
         // Convert HashMap to JSON string
         let metadata = result.metadata.and_then(|m| serde_json::to_string(&m).ok());

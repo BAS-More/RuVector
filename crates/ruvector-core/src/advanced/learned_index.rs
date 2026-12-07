@@ -252,9 +252,9 @@ impl LearnedIndex for RecursiveModelIndex {
         let start = predicted_pos.saturating_sub(self.max_error);
         let end = (predicted_pos + self.max_error).min(self.data.len());
 
-        for i in start..end {
-            if self.data[i].0 == key {
-                return Ok(Some(self.data[i].1.clone()));
+        for (k, v) in self.data.iter().take(end).skip(start) {
+            if k == key {
+                return Ok(Some(v.clone()));
             }
         }
 

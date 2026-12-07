@@ -7,7 +7,7 @@
 ///
 /// Higher tiers provide stronger guarantees but take longer to verify.
 /// The scheduler may route based on proof tier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[repr(u8)]
 pub enum ProofTier {
     /// Sub-microsecond hash check. For high-frequency vector updates.
@@ -16,6 +16,7 @@ pub enum ProofTier {
 
     /// Merkle witness verification. For graph mutations.
     /// Verifies against a Merkle root of the current state.
+    #[default]
     Standard = 1,
 
     /// Full coherence verification with mincut analysis.
@@ -40,9 +41,9 @@ impl ProofTier {
     #[must_use]
     pub const fn max_verification_time_us(&self) -> u32 {
         match self {
-            Self::Reflex => 1,       // <1us
-            Self::Standard => 100,   // <100us
-            Self::Deep => 10_000,    // <10ms
+            Self::Reflex => 1,     // <1us
+            Self::Standard => 100, // <100us
+            Self::Deep => 10_000,  // <10ms
         }
     }
 
@@ -59,17 +60,14 @@ impl ProofTier {
     }
 }
 
-impl Default for ProofTier {
-    fn default() -> Self {
-        Self::Standard
-    }
-}
-
 /// Proof payload containing the actual proof data.
 ///
 /// The kernel verifies the proof payload according to the tier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(C)]
+// Fixed-size `repr(C)` kernel ABI type in a `no_std` crate without an
+// allocator: boxing the large Merkle variant would change the ABI.
+#[allow(clippy::large_enum_variant)]
 pub enum ProofPayload {
     /// Hash check payload for Reflex tier.
     /// Contains a 32-byte hash of the mutation.
@@ -180,7 +178,7 @@ impl Default for ProofToken {
 ///
 /// Every successful proof-gated mutation emits an attestation.
 /// Compatible with ADR-047 ProofAttestation (82 bytes).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[repr(C)]
 pub struct ProofAttestation {
     /// Hash of the proof term state (32 bytes).
@@ -224,19 +222,6 @@ impl ProofAttestation {
             verifier_version,
             reduction_steps,
             cache_hit_rate_bps,
-        }
-    }
-}
-
-impl Default for ProofAttestation {
-    fn default() -> Self {
-        Self {
-            proof_term_hash: [0u8; 32],
-            environment_hash: [0u8; 32],
-            verification_timestamp_ns: 0,
-            verifier_version: 0,
-            reduction_steps: 0,
-            cache_hit_rate_bps: 0,
         }
     }
 }

@@ -7,7 +7,6 @@ use anyhow::{Context, Result};
 use bytesize::ByteSize;
 use colored::Colorize;
 use console::style;
-use hf_hub::api::tokio::Api;
 use hf_hub::{Repo, RepoType};
 use indicatif::{ProgressBar, ProgressStyle};
 use std::path::{Path, PathBuf};
@@ -49,7 +48,7 @@ pub async fn run(
     }
 
     // Initialize HuggingFace API
-    let api = Api::new().context("Failed to initialize HuggingFace API")?;
+    let api = super::hf_api()?;
 
     // Create repo reference
     let repo = if let Some(rev) = revision {

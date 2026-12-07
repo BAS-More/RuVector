@@ -1,0 +1,9 @@
+[advisories]
+ignore = [
+    # pqcrypto-dilithium 0.5 (ruvector-dag optional `production-crypto`): the AVX2
+    # verifier accepts non-conforming signatures. No patched pqcrypto-dilithium
+    # release exists (advisory lists `patched = []`); the crate is superseded
+    # by pqcrypto-mldsa. Remove this entry once ruvector-dag migrates or a fix
+    # is published.
+    "RUSTSEC-2026-0593",
+]

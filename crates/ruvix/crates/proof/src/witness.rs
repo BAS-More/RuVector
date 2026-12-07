@@ -101,11 +101,7 @@ impl MerkleWitness {
 
         // Verify leaf_index is within the tree
         let max_leaves = 1u64 << self.path.len();
-        if u64::from(self.leaf_index) >= max_leaves {
-            return false;
-        }
-
-        true
+        u64::from(self.leaf_index) < max_leaves
     }
 }
 

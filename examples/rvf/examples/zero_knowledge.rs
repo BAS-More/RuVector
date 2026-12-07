@@ -204,7 +204,7 @@ fn main() {
     let metadata_hash = shake256_256(metadata_claim.as_bytes());
 
     // Sign the metadata claim
-    let signing_key = SigningKey::generate(&mut OsRng);
+    let signing_key = SigningKey::from_bytes(&{ let mut s = [0u8; 32]; rand::RngCore::fill_bytes(&mut OsRng, &mut s); s });
     let verifying_key = signing_key.verifying_key();
 
     let mut meta_header = SegmentHeader::new(SegmentType::Meta as u8, 1);

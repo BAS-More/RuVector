@@ -7,7 +7,7 @@
 //! - Handoff to kernel main
 
 use crate::mmu::Mmu;
-use crate::registers::{set_vbar_el1, sctlr_el1_read, sctlr_el1_write};
+use crate::registers::{sctlr_el1_read, sctlr_el1_write, set_vbar_el1};
 use crate::VECTOR_ALIGNMENT;
 
 /// BSS start symbol (defined in linker script)
@@ -128,7 +128,7 @@ unsafe fn enable_mmu() {
     // ISB to ensure MMU is enabled before continuing
     // SAFETY: ISB is always safe
     unsafe {
-        core::arch::asm!("isb", options(nostack, preserves_flags));
+        aarch64_asm!("isb", options(nostack, preserves_flags));
     }
 }
 
@@ -147,7 +147,7 @@ pub extern "C" fn kernel_main() -> ! {
     loop {
         // SAFETY: WFI (wait for interrupt) is safe to execute
         unsafe {
-            core::arch::asm!("wfi", options(nostack, nomem, preserves_flags));
+            aarch64_asm!("wfi", options(nostack, nomem, preserves_flags));
         }
     }
 }

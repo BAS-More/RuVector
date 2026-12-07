@@ -88,10 +88,9 @@ fn print_model_definition(model: &crate::models::ModelDefinition) {
 
 /// Fetch model info from HuggingFace API
 async fn fetch_model_info(model_id: &str) -> Result<()> {
-    use hf_hub::api::tokio::Api;
     use hf_hub::{Repo, RepoType};
 
-    let api = Api::new().context("Failed to initialize HuggingFace API")?;
+    let api = super::hf_api()?;
     let repo = api.repo(Repo::new(model_id.to_string(), RepoType::Model));
 
     // Try to get config.json

@@ -279,7 +279,10 @@ fn test_neo4j_float_property() {
     let db = GraphDB::new();
 
     let mut props = Properties::new();
-    props.insert("score".to_string(), PropertyValue::Float(3.14));
+    props.insert(
+        "score".to_string(),
+        PropertyValue::Float(std::f64::consts::PI),
+    );
 
     db.create_node(Node::new("n1".to_string(), vec![], props))
         .unwrap();
@@ -287,7 +290,7 @@ fn test_neo4j_float_property() {
     let node = db.get_node("n1").unwrap();
     assert_eq!(
         node.properties.get("score"),
-        Some(&PropertyValue::Float(3.14))
+        Some(&PropertyValue::Float(std::f64::consts::PI))
     );
 }
 
