@@ -64,9 +64,9 @@ pub enum FilterExpression {
     },
 
     // Logical operators
-    And(Vec<FilterExpression>),
-    Or(Vec<FilterExpression>),
-    Not(Box<FilterExpression>),
+    And(#[serde(with = "logical_content")] Vec<FilterExpression>),
+    Or(#[serde(with = "logical_content")] Vec<FilterExpression>),
+    Not(#[serde(with = "logical_content")] Box<FilterExpression>),
 
     // Existence check
     Exists {
@@ -75,6 +75,30 @@ pub enum FilterExpression {
     IsNull {
         field: String,
     },
+}
+
+// Internally tagged newtypes need a map boundary to avoid recursively nesting
+// TaggedSerializer types for Not and to support the And/Or sequence payloads.
+mod logical_content {
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    #[derive(Serialize, Deserialize)]
+    struct Content<T> {
+        content: T,
+    }
+
+    pub fn serialize<T: Serialize, S: Serializer>(
+        value: &T,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        Content { content: value }.serialize(serializer)
+    }
+
+    pub fn deserialize<'de, T: Deserialize<'de>, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<T, D::Error> {
+        Ok(Content::<T>::deserialize(deserializer)?.content)
+    }
 }
 
 impl FilterExpression {
@@ -276,7 +300,62 @@ mod tests {
     fn test_serialization() {
         let filter = FilterExpression::eq("status", json!("active"));
         let json = serde_json::to_string(&filter).unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&json).unwrap(),
+            json!({"type": "eq", "field": "status", "value": "active"})
+        );
         let deserialized: FilterExpression = serde_json::from_str(&json).unwrap();
         assert!(matches!(deserialized, FilterExpression::Eq { .. }));
+    }
+
+    #[test]
+    fn test_logical_serialization() {
+        let filter = FilterExpression::and(vec![
+            FilterExpression::eq("status", json!("active")),
+            FilterExpression::or(vec![
+                FilterExpression::gte("age", json!(18)),
+                FilterExpression::not(FilterExpression::not(FilterExpression::is_null("score"))),
+            ]),
+        ]);
+        let expected = json!({
+            "type": "and",
+            "content": [
+                {"type": "eq", "field": "status", "value": "active"},
+                {"type": "or", "content": [
+                    {"type": "gte", "field": "age", "value": 18},
+                    {"type": "not", "content": {
+                        "type": "not", "content": {"type": "is_null", "field": "score"}
+                    }}
+                ]}
+            ]
+        });
+        assert_eq!(serde_json::to_value(&filter).unwrap(), expected);
+        let encoded = serde_json::to_string(&filter).unwrap();
+        let decoded: FilterExpression = serde_json::from_str(&encoded).unwrap();
+        assert_eq!(serde_json::to_value(&decoded).unwrap(), expected);
+        assert_eq!(decoded.get_fields(), vec!["age", "score", "status"]);
+        let manager = crate::PayloadIndexManager::new();
+        let evaluator = crate::FilterEvaluator::new(&manager);
+        for (payload, matches) in [
+            (json!({"status": "active", "age": 20, "score": 5}), true),
+            (json!({"status": "active", "age": 17, "score": null}), true),
+            (json!({"status": "inactive", "age": 20, "score": 5}), false),
+            (json!({"status": "active", "age": 17, "score": 5}), false),
+        ] {
+            assert_eq!(evaluator.matches(&payload, &decoded), matches);
+        }
+
+        for operator in ["and", "or"] {
+            let empty = json!({"type": operator, "content": []});
+            let decoded: FilterExpression = serde_json::from_value(empty.clone()).unwrap();
+            assert_eq!(serde_json::to_value(decoded).unwrap(), empty);
+        }
+        for invalid in [
+            json!({"type": "and"}),
+            json!({"type": "or", "content": null}),
+            json!({"type": "not", "content": []}),
+        ] {
+            assert!(serde_json::from_value::<FilterExpression>(invalid).is_err());
+        }
     }
 }
