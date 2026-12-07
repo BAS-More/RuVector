@@ -65,6 +65,13 @@
 				<span class="text-xs">{format(time)}</span>
 				<div
 					class="relative h-2 flex-1 rounded-full bg-gray-200 dark:bg-gray-700"
+					role="slider"
+					tabindex="0"
+					aria-label="Seek"
+					aria-valuemin={0}
+					aria-valuemax={Math.round(duration || 0)}
+					aria-valuenow={Math.round(time)}
+					aria-valuetext={format(time)}
 					onpointerdown={() => {
 						paused = true;
 					}}
