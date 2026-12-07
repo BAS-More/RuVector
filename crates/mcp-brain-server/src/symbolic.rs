@@ -804,19 +804,20 @@ impl NeuralSymbolicBridge {
                     // Shared-argument linking handles cases where arguments don't line up
                     // strictly (e.g., is_type_of(cluster_5, arch) + is_type_of(cluster_3, arch)).
                     let strict_chain = match (pa.arguments.last(), pb.arguments.first()) {
-                        (Some(a), Some(b)) => a == b,
+                        (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
                         _ => false,
                     };
 
-                    // Shared-argument: any argument of pa matches any argument of pb
-                    // (case-insensitive for robustness).
-                    let shared_arg = if !strict_chain {
-                        pa.arguments
-                            .iter()
-                            .any(|a| pb.arguments.iter().any(|b| a.eq_ignore_ascii_case(b)))
-                    } else {
-                        false
-                    };
+                    // Same-predicate chains are directed; a shared endpoint does not
+                    // imply the reverse relation. is_type_of has a separate co-occurrence rule.
+                    let shared_arg =
+                        if !strict_chain && (pred_a != pred_b || pred_a == "is_type_of") {
+                            pa.arguments
+                                .iter()
+                                .any(|a| pb.arguments.iter().any(|b| a.eq_ignore_ascii_case(b)))
+                        } else {
+                            false
+                        };
 
                     if !strict_chain && !shared_arg {
                         continue;
@@ -827,7 +828,7 @@ impl NeuralSymbolicBridge {
                         // Transitive: first arg of pa, last arg of pb.
                         match (pa.arguments.first(), pb.arguments.last()) {
                             (Some(first), Some(last)) => {
-                                if first == last {
+                                if first.eq_ignore_ascii_case(last) {
                                     continue; // Skip self-loops.
                                 }
                                 vec![first.clone(), last.clone()]
@@ -1189,7 +1190,7 @@ mod tests {
         let inferences = bridge.run_inference();
 
         // Should derive relates_to(A, C) via transitivity rule
-        assert!(!inferences.is_empty(), "expected at least one inference");
+        assert_eq!(inferences.len(), 1, "only the directed chain is valid");
         let inf = &inferences[0];
         assert_eq!(inf.conclusion.predicate, "relates_to");
         assert_eq!(
@@ -1208,6 +1209,52 @@ mod tests {
             inferences2.is_empty(),
             "should not re-derive existing conclusions"
         );
+    }
+
+    #[test]
+    fn test_forward_chaining_case_insensitive() {
+        for (endpoint, expected_count) in [("C", 1), ("a", 0)] {
+            let mut bridge = NeuralSymbolicBridge::default();
+            for arguments in [["A", "middle"], ["MIDDLE", endpoint]] {
+                bridge.store_proposition(GroundedProposition::new(
+                    "relates_to".to_string(),
+                    arguments.into_iter().map(String::from).collect(),
+                    vec![1.0, 0.0, 0.0, 0.0],
+                    1.0,
+                    vec![Uuid::new_v4()],
+                ));
+            }
+
+            let inferences = bridge.run_inference();
+            assert_eq!(inferences.len(), expected_count);
+            if let Some(inference) = inferences.first() {
+                assert_eq!(inference.conclusion.arguments, vec!["A", "C"]);
+            }
+        }
+    }
+
+    #[test]
+    fn test_forward_chaining_shared_type() {
+        let mut bridge = NeuralSymbolicBridge::default();
+        for entity in ["A", "B"] {
+            bridge.store_proposition(GroundedProposition::new(
+                "is_type_of".to_string(),
+                vec![entity.to_string(), "shared_type".to_string()],
+                vec![1.0, 0.0, 0.0, 0.0],
+                1.0,
+                vec![Uuid::new_v4()],
+            ));
+        }
+
+        let inferences = bridge.run_inference();
+        assert_eq!(inferences.len(), 2);
+        for inference in inferences {
+            assert_eq!(inference.conclusion.predicate, "co_occurs_with");
+            assert!(
+                inference.conclusion.arguments == vec!["A", "B"]
+                    || inference.conclusion.arguments == vec!["B", "A"]
+            );
+        }
     }
 
     #[test]
