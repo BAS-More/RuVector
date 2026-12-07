@@ -40,7 +40,14 @@ export type AutopilotWorkerOutgoing =
 export type AutopilotUIUpdate =
 	| { type: "start"; maxSteps: number }
 	| { type: "group_start"; group: GroupState }
-	| { type: "task_update"; taskId: string; status: string; summary?: string; duration?: number; detailToken?: string }
+	| {
+			type: "task_update";
+			taskId: string;
+			status: string;
+			summary?: string;
+			duration?: number;
+			detailToken?: string;
+	  }
 	| { type: "group_end"; groupId: string; duration: number }
 	| { type: "text"; content: string }
 	| { type: "end"; totalSteps: number; totalTasks: number; duration: number }
@@ -172,11 +179,11 @@ self.onmessage = async (e: MessageEvent<AutopilotWorkerIncoming>) => {
 				return;
 			}
 
-			const reader = response.body!.getReader();
+			const reader = (response.body as NonNullable<typeof response.body>).getReader();
 			const decoder = new TextDecoder();
 			let buffer = "";
 
-			while (true) {
+			for (;;) {
 				const { done, value } = await reader.read();
 				if (done) break;
 

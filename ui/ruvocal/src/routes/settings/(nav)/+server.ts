@@ -30,7 +30,7 @@ export async function POST({ request, locals }) {
 	const settings = {
 		...parsedSettings,
 		streamingMode,
-	} satisfies SettingsEditable;
+	} satisfies Omit<SettingsEditable, "autopilotMaxSteps">;
 
 	await collections.settings.updateOne(
 		authCondition(locals),

@@ -166,7 +166,7 @@ export async function updateUser(params: {
 			isEarlyAccess,
 		});
 
-		userId = insertedId;
+		userId = insertedId as unknown as ObjectId;
 
 		await collections.sessions.insertOne({
 			_id: new ObjectId(),

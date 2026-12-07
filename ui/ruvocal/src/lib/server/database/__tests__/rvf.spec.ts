@@ -52,8 +52,8 @@ describe("RvfCollection CRUD", () => {
 
 		const found = await coll.findOne({ name: "Alice" });
 		expect(found).not.toBeNull();
-		expect(found!.name).toBe("Alice");
-		expect(found!.age).toBe(30);
+		expect((found as TestDoc).name).toBe("Alice");
+		expect((found as TestDoc).age).toBe(30);
 	});
 
 	it("insertMany and find with toArray", async () => {
@@ -76,21 +76,17 @@ describe("RvfCollection CRUD", () => {
 		expect(result.modifiedCount).toBe(1);
 
 		const updated = await coll.findOne({ name: "Eve" });
-		expect(updated!.age).toBe(23);
+		expect((updated as TestDoc).age).toBe(23);
 	});
 
 	it("updateOne with upsert", async () => {
 		const coll = new RvfCollection<TestDoc>("test_upsert");
-		const result = await coll.updateOne(
-			{ name: "Frank" },
-			{ $set: { age: 40 } },
-			{ upsert: true }
-		);
+		const result = await coll.updateOne({ name: "Frank" }, { $set: { age: 40 } }, { upsert: true });
 		expect(result.upsertedCount).toBe(1);
 
 		const found = await coll.findOne({ name: "Frank" });
 		expect(found).not.toBeNull();
-		expect(found!.age).toBe(40);
+		expect((found as TestDoc).age).toBe(40);
 	});
 
 	it("updateOne with $setOnInsert during upsert", async () => {
@@ -102,7 +98,7 @@ describe("RvfCollection CRUD", () => {
 		);
 
 		const found = await coll.findOne({ name: "Grace" });
-		expect(found!.tags).toEqual(["new"]);
+		expect((found as TestDoc).tags).toEqual(["new"]);
 	});
 
 	it("updateMany", async () => {
@@ -175,7 +171,7 @@ describe("RvfCollection CRUD", () => {
 			{ returnDocument: "after" }
 		);
 		expect(result.value).not.toBeNull();
-		expect(result.value!.age).toBe(46);
+		expect((result.value as TestDoc).age).toBe(46);
 	});
 
 	it("findOneAndDelete", async () => {
@@ -184,7 +180,7 @@ describe("RvfCollection CRUD", () => {
 
 		const result = await coll.findOneAndDelete({ name: "Ivan" });
 		expect(result.value).not.toBeNull();
-		expect(result.value!.name).toBe("Ivan");
+		expect((result.value as TestDoc).name).toBe("Ivan");
 		expect(await coll.countDocuments({})).toBe(0);
 	});
 
@@ -200,8 +196,8 @@ describe("RvfCollection CRUD", () => {
 			{ updateOne: { filter: { name: "B" }, update: { $set: { age: 20 } } } },
 		]);
 
-		expect((await coll.findOne({ name: "A" }))!.age).toBe(10);
-		expect((await coll.findOne({ name: "B" }))!.age).toBe(20);
+		expect(((await coll.findOne({ name: "A" })) as TestDoc).age).toBe(10);
+		expect(((await coll.findOne({ name: "B" })) as TestDoc).age).toBe(20);
 	});
 });
 
@@ -248,10 +244,7 @@ describe("Query operators", () => {
 
 	it("$exists", async () => {
 		const coll = new RvfCollection<TestDoc>("test_exists");
-		await coll.insertMany([
-			{ name: "A", tags: ["x"] },
-			{ name: "B" },
-		]);
+		await coll.insertMany([{ name: "A", tags: ["x"] }, { name: "B" }]);
 
 		expect(await coll.countDocuments({ tags: { $exists: true } })).toBe(1);
 		expect(await coll.countDocuments({ tags: { $exists: false } })).toBe(1);
@@ -273,11 +266,7 @@ describe("Query operators", () => {
 
 	it("$regex", async () => {
 		const coll = new RvfCollection<TestDoc>("test_regex");
-		await coll.insertMany([
-			{ name: "Alice" },
-			{ name: "Bob" },
-			{ name: "alicia" },
-		]);
+		await coll.insertMany([{ name: "Alice" }, { name: "Bob" }, { name: "alicia" }]);
 
 		expect(await coll.countDocuments({ name: { $regex: "ali", $options: "i" } })).toBe(2);
 	});
@@ -302,37 +291,37 @@ describe("Update operators", () => {
 		const coll = new RvfCollection<TestDoc>("test_inc");
 		await coll.insertOne({ name: "Counter", age: 0 });
 		await coll.updateOne({ name: "Counter" }, { $inc: { age: 5 } });
-		expect((await coll.findOne({ name: "Counter" }))!.age).toBe(5);
+		expect(((await coll.findOne({ name: "Counter" })) as TestDoc).age).toBe(5);
 	});
 
 	it("$push", async () => {
 		const coll = new RvfCollection<TestDoc>("test_push");
 		await coll.insertOne({ name: "Tags", tags: ["a"] });
 		await coll.updateOne({ name: "Tags" }, { $push: { tags: "b" } });
-		expect((await coll.findOne({ name: "Tags" }))!.tags).toEqual(["a", "b"]);
+		expect(((await coll.findOne({ name: "Tags" })) as TestDoc).tags).toEqual(["a", "b"]);
 	});
 
 	it("$push with $each", async () => {
 		const coll = new RvfCollection<TestDoc>("test_push_each");
 		await coll.insertOne({ name: "Tags", tags: [] });
 		await coll.updateOne({ name: "Tags" }, { $push: { tags: { $each: ["x", "y"] } } });
-		expect((await coll.findOne({ name: "Tags" }))!.tags).toEqual(["x", "y"]);
+		expect(((await coll.findOne({ name: "Tags" })) as TestDoc).tags).toEqual(["x", "y"]);
 	});
 
 	it("$pull", async () => {
 		const coll = new RvfCollection<TestDoc>("test_pull");
 		await coll.insertOne({ name: "Tags", tags: ["a", "b", "c"] });
 		await coll.updateOne({ name: "Tags" }, { $pull: { tags: "b" } });
-		expect((await coll.findOne({ name: "Tags" }))!.tags).toEqual(["a", "c"]);
+		expect(((await coll.findOne({ name: "Tags" })) as TestDoc).tags).toEqual(["a", "c"]);
 	});
 
 	it("$addToSet", async () => {
 		const coll = new RvfCollection<TestDoc>("test_addtoset");
 		await coll.insertOne({ name: "Tags", tags: ["a"] });
 		await coll.updateOne({ name: "Tags" }, { $addToSet: { tags: "a" } });
-		expect((await coll.findOne({ name: "Tags" }))!.tags).toEqual(["a"]);
+		expect(((await coll.findOne({ name: "Tags" })) as TestDoc).tags).toEqual(["a"]);
 		await coll.updateOne({ name: "Tags" }, { $addToSet: { tags: "b" } });
-		expect((await coll.findOne({ name: "Tags" }))!.tags).toEqual(["a", "b"]);
+		expect(((await coll.findOne({ name: "Tags" })) as TestDoc).tags).toEqual(["a", "b"]);
 	});
 
 	it("$unset", async () => {
@@ -340,7 +329,7 @@ describe("Update operators", () => {
 		await coll.insertOne({ name: "Nested", nested: { field: "val" } });
 		await coll.updateOne({ name: "Nested" }, { $unset: { nested: "" } });
 		const doc = await coll.findOne({ name: "Nested" });
-		expect(doc!.nested).toBeUndefined();
+		expect((doc as TestDoc).nested).toBeUndefined();
 	});
 });
 
@@ -394,9 +383,15 @@ describe("Cursor", () => {
 
 	it("map transforms results", async () => {
 		const coll = new RvfCollection<TestDoc>("test_map");
-		await coll.insertMany([{ name: "A", age: 10 }, { name: "B", age: 20 }]);
+		await coll.insertMany([
+			{ name: "A", age: 10 },
+			{ name: "B", age: 20 },
+		]);
 
-		const names = await coll.find({}).map((doc) => doc.name).toArray();
+		const names = await coll
+			.find({})
+			.map((doc) => doc.name)
+			.toArray();
 		expect(names).toEqual(expect.arrayContaining(["A", "B"]));
 	});
 });
@@ -423,11 +418,14 @@ describe("Aggregation", () => {
 
 	it("aggregate().next()", async () => {
 		const coll = new RvfCollection<TestDoc>("test_agg_next");
-		await coll.insertMany([{ name: "A", age: 10 }, { name: "B", age: 20 }]);
+		await coll.insertMany([
+			{ name: "A", age: 10 },
+			{ name: "B", age: 20 },
+		]);
 
 		const first = await coll.aggregate([{ $sort: { age: 1 } }]).next();
 		expect(first).not.toBeNull();
-		expect(first!.age).toBe(10);
+		expect((first as TestDoc).age).toBe(10);
 	});
 
 	it("$group with $sum", async () => {
@@ -439,14 +437,13 @@ describe("Aggregation", () => {
 		]);
 
 		const result = await coll
-			.aggregate([
-				{ $group: { _id: null, totalAge: { $sum: "$age" }, count: { $sum: 1 } } },
-			])
+			.aggregate([{ $group: { _id: null, totalAge: { $sum: "$age" }, count: { $sum: 1 } } }])
 			.toArray();
 
 		expect(result).toHaveLength(1);
-		expect(result[0].totalAge).toBe(60);
-		expect(result[0].count).toBe(3);
+		const groups = result as unknown as Array<{ totalAge: number; count: number }>;
+		expect(groups[0].totalAge).toBe(60);
+		expect(groups[0].count).toBe(3);
 	});
 });
 
@@ -493,8 +490,8 @@ describe("Multi-tenant", () => {
 
 		expect(await tenantA.countDocuments({})).toBe(1);
 		expect(await tenantB.countDocuments({})).toBe(1);
-		expect((await tenantA.findOne({}))!.name).toBe("Alice");
-		expect((await tenantB.findOne({}))!.name).toBe("Bob");
+		expect(((await tenantA.findOne({})) as TestDoc).name).toBe("Alice");
+		expect(((await tenantB.findOne({})) as TestDoc).name).toBe("Bob");
 
 		// Global collection should be empty (tenants don't pollute it)
 		expect(await coll.countDocuments({})).toBe(0);
@@ -606,7 +603,9 @@ describe("Performance benchmark", () => {
 		const results = await coll.find({ age: { $gte: 50, $lt: 60 } }).toArray();
 		const elapsed = performance.now() - start;
 
-		console.log(`  Find with range filter (10k): ${elapsed.toFixed(1)}ms (${results.length} results)`);
+		console.log(
+			`  Find with range filter (10k): ${elapsed.toFixed(1)}ms (${results.length} results)`
+		);
 		expect(elapsed).toBeLessThan(1000);
 		expect(results.length).toBe(1000); // 10% of 10k
 	});
@@ -621,10 +620,7 @@ describe("Performance benchmark", () => {
 		);
 
 		const start = performance.now();
-		const result = await coll.updateMany(
-			{ age: { $lt: 50 } },
-			{ $inc: { age: 100 } }
-		);
+		const result = await coll.updateMany({ age: { $lt: 50 } }, { $inc: { age: 100 } });
 		const elapsed = performance.now() - start;
 
 		console.log(`  UpdateMany (5k matched): ${elapsed.toFixed(1)}ms`);
@@ -644,11 +640,7 @@ describe("Performance benchmark", () => {
 
 		const start = performance.now();
 		const result = await coll
-			.aggregate([
-				{ $match: { age: { $gte: 25 } } },
-				{ $sort: { age: -1 } },
-				{ $limit: 100 },
-			])
+			.aggregate([{ $match: { age: { $gte: 25 } } }, { $sort: { age: -1 } }, { $limit: 100 }])
 			.toArray();
 		const elapsed = performance.now() - start;
 
@@ -659,9 +651,7 @@ describe("Performance benchmark", () => {
 
 	it("concurrent read/write operations", async () => {
 		const coll = new RvfCollection<TestDoc>("bench_concurrent");
-		await coll.insertMany(
-			Array.from({ length: 1000 }, (_, i) => ({ name: `user-${i}`, age: i }))
-		);
+		await coll.insertMany(Array.from({ length: 1000 }, (_, i) => ({ name: `user-${i}`, age: i })));
 
 		const start = performance.now();
 
@@ -701,9 +691,259 @@ describe("Performance benchmark", () => {
 			.find({ age: { $gt: 500 } })
 			.toArray();
 		const queryElapsed = performance.now() - queryStart;
-		console.log(`  Single tenant query (1k docs): ${queryElapsed.toFixed(1)}ms (${tenantResults.length} results)`);
+		console.log(
+			`  Single tenant query (1k docs): ${queryElapsed.toFixed(1)}ms (${tenantResults.length} results)`
+		);
 
 		expect(tenantResults.length).toBe(499);
 		expect(queryElapsed).toBeLessThan(500);
+	});
+});
+
+// ---------------------------------------------------------------------------
+// MongoDB array-field query semantics
+// ---------------------------------------------------------------------------
+
+describe("Array field queries (dotted paths into arrays of objects)", () => {
+	interface MsgDoc {
+		_id?: string;
+		label: string;
+		messages: Array<{ from: string; id?: string }>;
+	}
+
+	async function seed() {
+		const coll = new RvfCollection<MsgDoc>(`test_array_${randomUUID()}`);
+		await coll.insertMany([
+			{ label: "empty", messages: [] },
+			{ label: "system", messages: [{ from: "system" }] },
+			{ label: "user", messages: [{ from: "user" }] },
+			{ label: "mixed", messages: [{ from: "system" }, { from: "assistant" }] },
+		]);
+		const labels = async (filter: Record<string, unknown>) =>
+			(await coll.find(filter).toArray()).map((d) => d.label).sort();
+		return { coll, labels };
+	}
+
+	it("equality matches any element value", async () => {
+		const { labels } = await seed();
+		expect(await labels({ "messages.from": "assistant" })).toEqual(["mixed"]);
+		expect(await labels({ "messages.from": "system" })).toEqual(["mixed", "system"]);
+	});
+
+	it("$in matches when any element value is in the list", async () => {
+		const { labels } = await seed();
+		expect(await labels({ "messages.from": { $in: ["user", "assistant"] } })).toEqual([
+			"mixed",
+			"user",
+		]);
+	});
+
+	it("$not: { $in } matches docs where no element value is in the list (incl. empty arrays)", async () => {
+		const { labels } = await seed();
+		expect(await labels({ "messages.from": { $not: { $in: ["user", "assistant"] } } })).toEqual([
+			"empty",
+			"system",
+		]);
+	});
+
+	it("$nin excludes docs where any element value is in the list", async () => {
+		const { labels } = await seed();
+		expect(await labels({ "messages.from": { $nin: ["user", "assistant"] } })).toEqual([
+			"empty",
+			"system",
+		]);
+	});
+
+	it("$ne excludes docs where any element value equals the operand", async () => {
+		const { labels } = await seed();
+		expect(await labels({ "messages.from": { $ne: "system" } })).toEqual(["empty", "user"]);
+	});
+
+	it("$exists reflects whether any element has the field", async () => {
+		const { labels } = await seed();
+		expect(await labels({ "messages.from": { $exists: true } })).toEqual([
+			"mixed",
+			"system",
+			"user",
+		]);
+		expect(await labels({ "messages.from": { $exists: false } })).toEqual(["empty"]);
+	});
+
+	it("scalar array fields match on element equality", async () => {
+		const coll = new RvfCollection<TestDoc>(`test_scalar_array_${randomUUID()}`);
+		await coll.insertMany([
+			{ name: "a", tags: ["x", "y"] },
+			{ name: "b", tags: ["z"] },
+		]);
+		const found = await coll.find({ tags: "y" }).toArray();
+		expect(found.map((d) => d.name)).toEqual(["a"]);
+	});
+});
+
+// ---------------------------------------------------------------------------
+// Unique indexes
+// ---------------------------------------------------------------------------
+
+describe("Unique indexes", () => {
+	it("insertOne throws an E11000 duplicate key error (code 11000) on conflict", async () => {
+		const coll = new RvfCollection<{ key: string }>(`test_unique_${randomUUID()}`);
+		await coll.createIndex({ key: 1 }, { unique: true });
+		await coll.insertOne({ key: "lock" });
+		let caught: unknown;
+		try {
+			await coll.insertOne({ key: "lock" });
+		} catch (e) {
+			caught = e;
+		}
+		expect(caught).toBeInstanceOf(Error);
+		expect((caught as { code?: number }).code).toBe(11000);
+		expect((caught as Error).message).toContain("E11000");
+		expect(await coll.countDocuments({})).toBe(1);
+	});
+
+	it("allows distinct keys and non-unique indexes do not constrain", async () => {
+		const coll = new RvfCollection<{ key: string; other?: string }>(
+			`test_unique_ok_${randomUUID()}`
+		);
+		await coll.createIndex({ key: 1 }, { unique: true });
+		await coll.createIndex({ other: 1 });
+		await coll.insertOne({ key: "a", other: "same" });
+		await coll.insertOne({ key: "b", other: "same" });
+		expect(await coll.countDocuments({})).toBe(2);
+	});
+
+	it("only one of many concurrent inserts with the same key succeeds", async () => {
+		const coll = new RvfCollection<{ key: string }>(`test_unique_conc_${randomUUID()}`);
+		await coll.createIndex({ key: 1 }, { unique: true });
+		const results = await Promise.allSettled(
+			Array.from({ length: 50 }, () => coll.insertOne({ key: "k" }))
+		);
+		expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+		expect(await coll.countDocuments({})).toBe(1);
+	});
+
+	it("insertMany throws on a duplicate key", async () => {
+		const coll = new RvfCollection<{ key: string }>(`test_unique_many_${randomUUID()}`);
+		await coll.createIndex({ key: 1 }, { unique: true });
+		await expect(coll.insertMany([{ key: "a" }, { key: "a" }])).rejects.toMatchObject({
+			code: 11000,
+		});
+	});
+
+	it("upsert throws on a duplicate key", async () => {
+		const coll = new RvfCollection<{ key: string; name: string }>(
+			`test_unique_upsert_${randomUUID()}`
+		);
+		await coll.createIndex({ key: 1 }, { unique: true });
+		await coll.insertOne({ key: "a", name: "first" });
+		await expect(
+			coll.updateOne({ name: "second" }, { $set: { key: "a" } }, { upsert: true })
+		).rejects.toMatchObject({ code: 11000 });
+	});
+
+	it("unique index is shared across collection instances with the same name", async () => {
+		const name = `test_unique_shared_${randomUUID()}`;
+		await new RvfCollection<{ key: string }>(name).createIndex({ key: 1 }, { unique: true });
+		await new RvfCollection<{ key: string }>(name).insertOne({ key: "x" });
+		await expect(new RvfCollection<{ key: string }>(name).insertOne({ key: "x" })).rejects.toThrow(
+			"E11000"
+		);
+	});
+});
+
+// ---------------------------------------------------------------------------
+// ObjectId-like values are stored as hex strings
+// ---------------------------------------------------------------------------
+
+describe("ObjectId-like value normalization", () => {
+	class ForeignObjectId {
+		constructor(private hex: string) {}
+		toHexString() {
+			return this.hex;
+		}
+		toString() {
+			return this.hex;
+		}
+	}
+
+	it("insertOne stores ObjectId-like field values as hex strings", async () => {
+		const coll = new RvfCollection(`test_oid_insert_${randomUUID()}`);
+		await coll.insertOne({
+			name: "n",
+			userId: new ObjectId("u-1"),
+			other: new ForeignObjectId("f-1"),
+			nested: { ref: new ObjectId("n-1") },
+			list: [new ObjectId("l-1")],
+		});
+		const doc = await coll.findOne({ name: "n" });
+		expect(doc.userId).toBe("u-1");
+		expect(doc.other).toBe("f-1");
+		expect(doc.nested.ref).toBe("n-1");
+		expect(doc.list).toEqual(["l-1"]);
+	});
+
+	it("$set and $push store ObjectId-like values as hex strings", async () => {
+		const coll = new RvfCollection(`test_oid_set_${randomUUID()}`);
+		await coll.insertOne({ name: "n", refs: [] });
+		await coll.updateOne(
+			{ name: "n" },
+			{ $set: { userId: new ObjectId("s-1") }, $push: { refs: new ForeignObjectId("p-1") } }
+		);
+		await coll.updateOne({ name: "n" }, { $push: { refs: { $each: [new ObjectId("p-2")] } } });
+		const doc = await coll.findOne({ name: "n" });
+		expect(doc.userId).toBe("s-1");
+		expect(doc.refs).toEqual(["p-1", "p-2"]);
+	});
+
+	it("upsert with $setOnInsert stores ObjectId-like values as hex strings", async () => {
+		const coll = new RvfCollection(`test_oid_upsert_${randomUUID()}`);
+		await coll.updateOne(
+			{ name: "u" },
+			{ $set: { a: new ObjectId("a-1") }, $setOnInsert: { b: new ForeignObjectId("b-1") } },
+			{ upsert: true }
+		);
+		const doc = await coll.findOne({ name: "u" });
+		expect(doc.a).toBe("a-1");
+		expect(doc.b).toBe("b-1");
+	});
+
+	it("Date values are preserved", async () => {
+		const coll = new RvfCollection(`test_oid_date_${randomUUID()}`);
+		const when = new Date("2020-01-01T00:00:00Z");
+		await coll.insertOne({ name: "d", when });
+		const doc = await coll.findOne({ name: "d" });
+		expect(doc.when).toBeInstanceOf(Date);
+		expect(doc.when.getTime()).toBe(when.getTime());
+	});
+});
+
+// ---------------------------------------------------------------------------
+// aggregate()
+// ---------------------------------------------------------------------------
+
+describe("aggregate", () => {
+	it("is async-iterable and supports a result type parameter", async () => {
+		const coll = new RvfCollection<TestDoc>(`test_agg_${randomUUID()}`);
+		await coll.insertMany([
+			{ name: "a", age: 1 },
+			{ name: "b", age: 2 },
+			{ name: "c", age: 3 },
+		]);
+		const names: string[] = [];
+		for await (const row of coll.aggregate<{ name: string }>([
+			{ $match: { age: { $gte: 2 } } },
+			{ $sort: { age: 1 } },
+		])) {
+			names.push(row.name);
+		}
+		expect(names).toEqual(["b", "c"]);
+	});
+
+	it("keeps next() and toArray()", async () => {
+		const coll = new RvfCollection<TestDoc>(`test_agg2_${randomUUID()}`);
+		await coll.insertMany([{ name: "a" }, { name: "b" }]);
+		const agg = coll.aggregate([{ $sort: { name: 1 } }]);
+		expect((await agg.next())?.name).toBe("a");
+		expect((await coll.aggregate([{ $sort: { name: 1 } }]).toArray()).length).toBe(2);
 	});
 });

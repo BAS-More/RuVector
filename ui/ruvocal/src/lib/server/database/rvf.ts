@@ -16,6 +16,7 @@
 import { randomUUID } from "crypto";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "fs";
 import { dirname } from "path";
+import { Readable, Writable } from "node:stream";
 
 // ---------------------------------------------------------------------------
 // ObjectId compatibility
@@ -46,9 +47,17 @@ export class ObjectId {
 
 // Type aliases for MongoDB compatibility
 export type WithId<T> = T & { _id: string | ObjectId };
-export type AnyBulkWriteOperation<T> = Record<string, unknown>;
+// Record<never, T> is `{}`: it references T without changing the resulting shape
+export type AnyBulkWriteOperation<T> = Record<string, unknown> & Record<never, T>;
 export type FindCursor<T> = RvfCursor<T>;
 export type Collection<T> = RvfCollection<T>;
+
+/** Result of RvfCollection.aggregate(): MongoDB AggregationCursor subset. */
+export interface RvfAggregationCursor<R> {
+	next(): Promise<R | null>;
+	toArray(): Promise<R[]>;
+	[Symbol.asyncIterator](): AsyncGenerator<R>;
+}
 
 // ---------------------------------------------------------------------------
 // RVF persistence
@@ -73,7 +82,7 @@ let _saveTimer: ReturnType<typeof setTimeout> | null = null;
 const SAVE_DEBOUNCE_MS = 500;
 
 // Multi-tenant: per-tenant stores keyed by tenantId
-let _tenantStores: Map<string, Map<string, Map<string, Record<string, unknown>>>> = new Map();
+const _tenantStores: Map<string, Map<string, Map<string, Record<string, unknown>>>> = new Map();
 let _multiTenantEnabled = false;
 
 export function enableMultiTenant(enabled = true): void {
@@ -88,7 +97,7 @@ function getTenantStore(tenantId: string): Map<string, Map<string, Record<string
 	if (!_tenantStores.has(tenantId)) {
 		_tenantStores.set(tenantId, new Map());
 	}
-	return _tenantStores.get(tenantId)!;
+	return _tenantStores.get(tenantId) as Map<string, Map<string, Record<string, unknown>>>;
 }
 
 export function listTenants(): string[] {
@@ -136,7 +145,7 @@ export function initRvfStore(dbPath: string): void {
 			}
 			console.log(
 				`[RVF] Loaded ${Object.keys(data.collections).length} collections from ${dbPath}` +
-				(_tenantStores.size > 0 ? ` (${_tenantStores.size} tenants)` : "")
+					(_tenantStores.size > 0 ? ` (${_tenantStores.size} tenants)` : "")
 			);
 		} catch (err) {
 			console.error(`[RVF] Error loading ${dbPath}, starting fresh:`, err);
@@ -194,7 +203,10 @@ export function flushToDisk(): void {
 		...(Object.keys(tenants).length > 0 ? { tenants } : {}),
 		metadata: {
 			created_at: collections["_meta"]
-				? String((collections["_meta"] as Record<string, unknown>)?.created_at ?? new Date().toISOString())
+				? String(
+						(collections["_meta"] as Record<string, unknown>)?.created_at ??
+							new Date().toISOString()
+					)
 				: new Date().toISOString(),
 			updated_at: new Date().toISOString(),
 			doc_count: docCount + tenantDocCount,
@@ -209,10 +221,10 @@ function getCollection(name: string, tenantId?: string): Map<string, Record<stri
 	if (tenantId) {
 		const tenantStore = getTenantStore(tenantId);
 		if (!tenantStore.has(name)) tenantStore.set(name, new Map());
-		return tenantStore.get(name)!;
+		return tenantStore.get(name) as Map<string, Record<string, unknown>>;
 	}
 	if (!_store.has(name)) _store.set(name, new Map());
-	return _store.get(name)!;
+	return _store.get(name) as Map<string, Record<string, unknown>>;
 }
 
 // ---------------------------------------------------------------------------
@@ -230,30 +242,25 @@ function matchesFilter(doc: Record<string, unknown>, filter: Record<string, unkn
 			continue;
 		}
 
-		const docVal = getNestedValue(doc, key);
+		// All values reachable at `key`, with MongoDB array semantics: dotted paths
+		// traverse arrays of objects element-wise ("messages.from" -> every message's
+		// `from`). An empty list means the path does not exist in this document.
+		const values = resolvePath(doc, key.split("."));
+		// Leaf arrays are matched both as a whole and element-wise.
+		const candidates = expandArrays(values);
+		const scalars = candidates.filter((c) => !Array.isArray(c));
 
 		if (val === null || val === undefined) {
-			if (docVal !== null && docVal !== undefined) return false;
+			if (!equalsAny(values, val)) return false;
 			continue;
 		}
 
-		if (val instanceof ObjectId) {
-			if (String(docVal) !== val.toString()) return false;
-			continue;
-		}
-
-		// Detect foreign ObjectId-like objects (e.g. mongodb's ObjectId) that are NOT
-		// query operators.  These have a toString()/toHexString() but zero own
-		// enumerable entries, so Object.entries() returns [].  Without this guard,
-		// such values silently pass the operator loop below, matching ALL documents.
-		if (
-			typeof val === "object" &&
-			val !== null &&
-			!Array.isArray(val) &&
-			!(val instanceof Date) &&
-			typeof (val as Record<string, unknown>).toHexString === "function"
-		) {
-			if (String(docVal) !== String(val)) return false;
+		// ObjectId-like values (ours or e.g. mongodb's ObjectId) are NOT query
+		// operators. They have a toString()/toHexString() but zero own enumerable
+		// entries, so Object.entries() returns []. Without this guard, such values
+		// would silently pass the operator loop below, matching ALL documents.
+		if (isObjectIdLike(val)) {
+			if (!equalsAny(values, val)) return false;
 			continue;
 		}
 
@@ -261,32 +268,32 @@ function matchesFilter(doc: Record<string, unknown>, filter: Record<string, unkn
 			const ops = val as Record<string, unknown>;
 			for (const [op, opVal] of Object.entries(ops)) {
 				switch (op) {
-					case "$exists":
-						if (opVal && (docVal === undefined || docVal === null)) return false;
-						if (!opVal && docVal !== undefined && docVal !== null) return false;
+					case "$exists": {
+						// null is treated as "not present" (historical behaviour of this store)
+						const exists = values.some((v) => v !== null && v !== undefined);
+						if (Boolean(opVal) !== exists) return false;
 						break;
+					}
 					case "$gt":
-						if (!((docVal as number) > (opVal as number))) return false;
+						if (!scalars.some((c) => (c as number) > (opVal as number))) return false;
 						break;
 					case "$gte":
-						if (!((docVal as number) >= (opVal as number))) return false;
+						if (!scalars.some((c) => (c as number) >= (opVal as number))) return false;
 						break;
 					case "$lt":
-						if (!((docVal as number) < (opVal as number))) return false;
+						if (!scalars.some((c) => (c as number) < (opVal as number))) return false;
 						break;
 					case "$lte":
-						if (!((docVal as number) <= (opVal as number))) return false;
+						if (!scalars.some((c) => (c as number) <= (opVal as number))) return false;
 						break;
 					case "$ne":
-						if (docVal === opVal) return false;
+						if (equalsAny(values, opVal)) return false;
 						break;
 					case "$in":
-						if (!Array.isArray(opVal) || !opVal.some((v) => matches(docVal, v)))
-							return false;
+						if (!Array.isArray(opVal) || !opVal.some((v) => equalsAny(values, v))) return false;
 						break;
 					case "$nin":
-						if (Array.isArray(opVal) && opVal.some((v) => matches(docVal, v)))
-							return false;
+						if (Array.isArray(opVal) && opVal.some((v) => equalsAny(values, v))) return false;
 						break;
 					case "$not": {
 						// $not inverts the inner expression
@@ -296,8 +303,9 @@ function matchesFilter(doc: Record<string, unknown>, filter: Record<string, unkn
 					}
 					case "$regex": {
 						const flags = ops.$options === "i" ? "i" : "";
-						if (!new RegExp(String(opVal), flags).test(String(docVal ?? "")))
-							return false;
+						const re = new RegExp(String(opVal), flags);
+						const tested = scalars.length > 0 ? scalars : [""];
+						if (!tested.some((c) => re.test(String(c ?? "")))) return false;
 						break;
 					}
 					case "$options":
@@ -309,18 +317,126 @@ function matchesFilter(doc: Record<string, unknown>, filter: Record<string, unkn
 			continue;
 		}
 
-		if (!matches(docVal, val)) return false;
+		if (!equalsAny(values, val)) return false;
 	}
 	return true;
 }
 
-function isObjectIdLike(v: unknown): v is { toString(): string } {
+/**
+ * Resolve a dotted path with MongoDB semantics. Returns every value reachable
+ * at the path; arrays met along the way are traversed element-wise unless the
+ * next path segment is a numeric index. Missing / undefined leaves are omitted.
+ */
+function resolvePath(value: unknown, parts: string[]): unknown[] {
+	if (parts.length === 0) return value === undefined ? [] : [value];
+	if (value === null || value === undefined || typeof value !== "object") return [];
+	const [head, ...rest] = parts;
+	if (Array.isArray(value)) {
+		if (/^\d+$/.test(head)) return resolvePath(value[Number(head)], rest);
+		const out: unknown[] = [];
+		for (const item of value) {
+			if (item !== null && typeof item === "object") out.push(...resolvePath(item, parts));
+		}
+		return out;
+	}
+	return resolvePath((value as Record<string, unknown>)[head], rest);
+}
+
+/** Leaf arrays are matched both as a whole and by each of their elements. */
+function expandArrays(values: unknown[]): unknown[] {
+	const out: unknown[] = [];
+	for (const v of values) {
+		out.push(v);
+		if (Array.isArray(v)) out.push(...v);
+	}
+	return out;
+}
+
+/** MongoDB equality: does any value at the path equal `target`? */
+function equalsAny(values: unknown[], target: unknown): boolean {
+	if (target === null || target === undefined) {
+		// { field: null } matches a missing field, a null field, or an array containing null
+		return values.length === 0 || expandArrays(values).some((c) => c === null);
+	}
+	const targetIsArray = Array.isArray(target);
+	return expandArrays(values).some((c) => {
+		if (c === null || c === undefined) return false;
+		// Whole-array equality only against array targets; scalars compare to elements
+		if (Array.isArray(c) !== targetIsArray) return false;
+		return matches(c, target);
+	});
+}
+
+function isObjectIdLike(v: unknown): v is { toHexString(): string; toString(): string } {
 	return (
 		v instanceof ObjectId ||
 		(typeof v === "object" &&
 			v !== null &&
 			typeof (v as Record<string, unknown>).toHexString === "function")
 	);
+}
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+	if (typeof v !== "object" || v === null) return false;
+	const proto = Object.getPrototypeOf(v);
+	return proto === Object.prototype || proto === null;
+}
+
+/**
+ * Normalize a value before it is written to the store: ObjectId-like values
+ * (anything with toHexString) become hex strings, like `_id` already does.
+ * Plain objects and arrays are copied recursively; other values are kept as-is.
+ */
+function normalizeStoredValue(value: unknown): unknown {
+	if (isObjectIdLike(value)) {
+		return value.toHexString();
+	}
+	if (Array.isArray(value)) return value.map(normalizeStoredValue);
+	if (isPlainObject(value)) {
+		const out: Record<string, unknown> = {};
+		for (const [k, v] of Object.entries(value)) out[k] = normalizeStoredValue(v);
+		return out;
+	}
+	return value;
+}
+
+function normalizeStoredFields(doc: Record<string, unknown>): Record<string, unknown> {
+	const out: Record<string, unknown> = {};
+	for (const [k, v] of Object.entries(doc)) out[k] = normalizeStoredValue(v);
+	return out;
+}
+
+// ---------------------------------------------------------------------------
+// Unique indexes (registered via createIndex(spec, { unique: true }))
+// ---------------------------------------------------------------------------
+
+/** Unique index key-field lists, keyed by tenant + collection name. */
+const _uniqueIndexes: Map<string, string[][]> = new Map();
+
+function uniqueIndexKey(collectionName: string, tenantId?: string): string {
+	return `${tenantId ?? ""}\u0000${collectionName}`;
+}
+
+function indexKeyFor(doc: Record<string, unknown>, fields: string[]): string {
+	return JSON.stringify(
+		fields.map((f) => {
+			const v = getNestedValue(doc, f);
+			if (v === undefined || v === null) return null; // missing counts as null, like MongoDB
+			if (isObjectIdLike(v)) return String(v);
+			if (v instanceof Date) return v.toISOString();
+			return v;
+		})
+	);
+}
+
+function duplicateKeyError(collectionName: string, fields: string[], key: string): Error {
+	const indexName = fields.map((f) => `${f}_1`).join("_");
+	const err = new Error(
+		`E11000 duplicate key error collection: ${collectionName} index: ${indexName} dup key: ${key}`
+	) as Error & { code: number };
+	err.name = "MongoServerError";
+	err.code = 11000;
+	return err;
 }
 
 function matches(a: unknown, b: unknown): boolean {
@@ -376,7 +492,7 @@ function applyUpdate(doc: Record<string, unknown>, update: Record<string, unknow
 
 	if (update.$set) {
 		for (const [key, val] of Object.entries(update.$set as Record<string, unknown>)) {
-			setNestedValue(doc, key, val);
+			setNestedValue(doc, key, normalizeStoredValue(val));
 		}
 	}
 
@@ -397,9 +513,11 @@ function applyUpdate(doc: Record<string, unknown>, update: Record<string, unknow
 		for (const [key, val] of Object.entries(update.$push as Record<string, unknown>)) {
 			const arr = (getNestedValue(doc, key) as unknown[]) ?? [];
 			if (typeof val === "object" && val !== null && "$each" in (val as Record<string, unknown>)) {
-				arr.push(...((val as Record<string, unknown>).$each as unknown[]));
+				arr.push(
+					...((val as Record<string, unknown>).$each as unknown[]).map(normalizeStoredValue)
+				);
 			} else {
-				arr.push(val);
+				arr.push(normalizeStoredValue(val));
 			}
 			setNestedValue(doc, key, arr);
 		}
@@ -481,7 +599,10 @@ function sortDocs(
 export class RvfCollection<T = any> {
 	private _tenantId?: string;
 
-	constructor(public readonly collectionName: string, tenantId?: string) {
+	constructor(
+		public readonly collectionName: string,
+		tenantId?: string
+	) {
 		this._tenantId = tenantId;
 	}
 
@@ -514,33 +635,33 @@ export class RvfCollection<T = any> {
 
 	find(
 		filter: Record<string, unknown> = {},
-		options?: { projection?: Record<string, 0 | 1> }
+		_options?: { projection?: Record<string, 0 | 1> }
 	): RvfCursor<T> {
 		return new RvfCursor<T>(this.collectionName, filter, this._tenantId);
 	}
 
 	async insertOne(
-		doc: Partial<T> & Record<string, unknown>
+		doc: Partial<T> | Record<string, unknown>
 	): Promise<{ insertedId: ObjectId; acknowledged: boolean }> {
+		const d = doc as Record<string, unknown>;
 		const id =
-			doc._id != null
-				? String(doc._id instanceof ObjectId ? doc._id.toString() : doc._id)
-				: randomUUID();
+			d._id != null ? String(d._id instanceof ObjectId ? d._id.toString() : d._id) : randomUUID();
 
 		const record: Record<string, unknown> = {
-			...doc,
+			...normalizeStoredFields(d),
 			_id: id,
-			createdAt: doc.createdAt ?? new Date(),
-			updatedAt: doc.updatedAt ?? new Date(),
+			createdAt: d.createdAt ?? new Date(),
+			updatedAt: d.updatedAt ?? new Date(),
 		};
 
+		this.assertUnique(record, id);
 		this.docs.set(id, record);
 		scheduleSave();
 		return { insertedId: new ObjectId(id), acknowledged: true };
 	}
 
 	async insertMany(
-		docs: Array<Partial<T> & Record<string, unknown>>
+		docs: Array<Partial<T> | Record<string, unknown>>
 	): Promise<{ insertedIds: ObjectId[]; acknowledged: boolean }> {
 		const ids: ObjectId[] = [];
 		for (const doc of docs) {
@@ -554,7 +675,12 @@ export class RvfCollection<T = any> {
 		filter: Record<string, unknown>,
 		update: Record<string, unknown>,
 		options?: { upsert?: boolean }
-	): Promise<{ matchedCount: number; modifiedCount: number; upsertedCount?: number; acknowledged: boolean }> {
+	): Promise<{
+		matchedCount: number;
+		modifiedCount: number;
+		upsertedCount?: number;
+		acknowledged: boolean;
+	}> {
 		// Collect all matching docs to detect duplicates
 		const matches: Array<{ id: string; doc: Record<string, unknown> }> = [];
 		for (const [id, doc] of this.docs) {
@@ -566,10 +692,18 @@ export class RvfCollection<T = any> {
 		// Deduplicate: if multiple docs match, keep only the newest and delete the rest
 		if (matches.length > 1) {
 			matches.sort((a, b) => {
-				const ta = a.doc.updatedAt instanceof Date ? a.doc.updatedAt.getTime()
-					: typeof a.doc.updatedAt === "string" ? new Date(a.doc.updatedAt).getTime() : 0;
-				const tb = b.doc.updatedAt instanceof Date ? b.doc.updatedAt.getTime()
-					: typeof b.doc.updatedAt === "string" ? new Date(b.doc.updatedAt).getTime() : 0;
+				const ta =
+					a.doc.updatedAt instanceof Date
+						? a.doc.updatedAt.getTime()
+						: typeof a.doc.updatedAt === "string"
+							? new Date(a.doc.updatedAt).getTime()
+							: 0;
+				const tb =
+					b.doc.updatedAt instanceof Date
+						? b.doc.updatedAt.getTime()
+						: typeof b.doc.updatedAt === "string"
+							? new Date(b.doc.updatedAt).getTime()
+							: 0;
 				return tb - ta;
 			});
 			for (let i = 1; i < matches.length; i++) {
@@ -590,7 +724,12 @@ export class RvfCollection<T = any> {
 			const cleanFilter: Record<string, unknown> = {};
 			for (const [key, val] of Object.entries(filter)) {
 				if (key.startsWith("$")) continue; // skip top-level operators like $or, $and
-				if (val !== null && typeof val === "object" && !Array.isArray(val) && !(val instanceof Date)) {
+				if (
+					val !== null &&
+					typeof val === "object" &&
+					!Array.isArray(val) &&
+					!(val instanceof Date)
+				) {
 					const hasOps = Object.keys(val as Record<string, unknown>).some((k) => k.startsWith("$"));
 					if (hasOps) continue; // skip fields with query operators like { $exists: false }
 				}
@@ -671,27 +810,32 @@ export class RvfCollection<T = any> {
 		return [...values];
 	}
 
-	aggregate(
+	aggregate<R = T>(
 		pipeline: Record<string, unknown>[],
 		_options?: Record<string, unknown>
-	): { next: () => Promise<T | null>; toArray: () => Promise<T[]> } {
-		const self = this;
-		let _results: T[] | null = null;
+	): RvfAggregationCursor<R> {
+		let _results: R[] | null = null;
 		let _idx = 0;
 
-		const getResults = async (): Promise<T[]> => {
+		const getResults = async (): Promise<R[]> => {
 			if (_results !== null) return _results;
-			_results = await self._aggregateInternal(pipeline);
+			_results = (await this._aggregateInternal(pipeline)) as unknown as R[];
 			return _results;
 		};
 
 		return {
-			async next(): Promise<T | null> {
+			async next(): Promise<R | null> {
 				const results = await getResults();
 				return _idx < results.length ? results[_idx++] : null;
 			},
-			async toArray(): Promise<T[]> {
+			async toArray(): Promise<R[]> {
 				return getResults();
+			},
+			async *[Symbol.asyncIterator](): AsyncGenerator<R> {
+				const results = await getResults();
+				while (_idx < results.length) {
+					yield results[_idx++];
+				}
 			},
 		};
 	}
@@ -745,7 +889,7 @@ export class RvfCollection<T = any> {
 				for (const doc of results) {
 					const key = groupId ? String(getNestedValue(doc, groupId.replace("$", ""))) : "__all__";
 					if (!groups.has(key)) groups.set(key, []);
-					groups.get(key)!.push(doc);
+					(groups.get(key) as Record<string, unknown>[]).push(doc);
 				}
 
 				results = [];
@@ -779,10 +923,42 @@ export class RvfCollection<T = any> {
 	}
 
 	async createIndex(
-		_spec: Record<string, unknown>,
-		_options?: Record<string, unknown>
+		spec: Record<string, unknown>,
+		options?: Record<string, unknown>
 	): Promise<void> {
-		// No-op — in-memory store doesn't need indexes
+		// Lookup indexes are unnecessary for an in-memory store; only unique
+		// constraints are recorded and enforced on insert / upsert.
+		if (!options?.unique) return;
+		const fields = Object.keys(spec);
+		if (fields.length === 0) return;
+
+		const registryKey = uniqueIndexKey(this.collectionName, this._tenantId);
+		const indexes = _uniqueIndexes.get(registryKey) ?? [];
+		if (indexes.some((existing) => existing.join("\u0000") === fields.join("\u0000"))) return;
+
+		// Like MongoDB, refuse to build a unique index over existing duplicates
+		const seen = new Set<string>();
+		for (const doc of this.docs.values()) {
+			const key = indexKeyFor(doc, fields);
+			if (seen.has(key)) throw duplicateKeyError(this.collectionName, fields, key);
+			seen.add(key);
+		}
+
+		_uniqueIndexes.set(registryKey, [...indexes, fields]);
+	}
+
+	/** Throw a MongoDB-style E11000 error if `record` violates a unique index. */
+	private assertUnique(record: Record<string, unknown>, id: string): void {
+		const indexes = _uniqueIndexes.get(uniqueIndexKey(this.collectionName, this._tenantId));
+		if (!indexes) return;
+		for (const fields of indexes) {
+			const key = indexKeyFor(record, fields);
+			for (const [otherId, other] of this.docs) {
+				if (otherId !== id && indexKeyFor(other, fields) === key) {
+					throw duplicateKeyError(this.collectionName, fields, key);
+				}
+			}
+		}
 	}
 
 	listIndexes() {
@@ -841,10 +1017,18 @@ export class RvfCollection<T = any> {
 		if (allMatching.length > 1) {
 			// Sort by updatedAt desc, keep the newest — handle both Date objects and ISO strings
 			allMatching.sort((a, b) => {
-				const ta = a.doc.updatedAt instanceof Date ? a.doc.updatedAt.getTime()
-					: typeof a.doc.updatedAt === "string" ? new Date(a.doc.updatedAt).getTime() : 0;
-				const tb = b.doc.updatedAt instanceof Date ? b.doc.updatedAt.getTime()
-					: typeof b.doc.updatedAt === "string" ? new Date(b.doc.updatedAt).getTime() : 0;
+				const ta =
+					a.doc.updatedAt instanceof Date
+						? a.doc.updatedAt.getTime()
+						: typeof a.doc.updatedAt === "string"
+							? new Date(a.doc.updatedAt).getTime()
+							: 0;
+				const tb =
+					b.doc.updatedAt instanceof Date
+						? b.doc.updatedAt.getTime()
+						: typeof b.doc.updatedAt === "string"
+							? new Date(b.doc.updatedAt).getTime()
+							: 0;
 				return tb - ta;
 			});
 			for (let i = 1; i < allMatching.length; i++) {
@@ -860,7 +1044,12 @@ export class RvfCollection<T = any> {
 			const cleanFilter: Record<string, unknown> = {};
 			for (const [key, val] of Object.entries(filter)) {
 				if (key.startsWith("$")) continue;
-				if (val !== null && typeof val === "object" && !Array.isArray(val) && !(val instanceof Date)) {
+				if (
+					val !== null &&
+					typeof val === "object" &&
+					!Array.isArray(val) &&
+					!(val instanceof Date)
+				) {
 					const hasOps = Object.keys(val as Record<string, unknown>).some((k) => k.startsWith("$"));
 					if (hasOps) continue;
 				}
@@ -885,9 +1074,7 @@ export class RvfCollection<T = any> {
 		return { value: null };
 	}
 
-	async findOneAndDelete(
-		filter: Record<string, unknown>
-	): Promise<{ value: T | null }> {
+	async findOneAndDelete(filter: Record<string, unknown>): Promise<{ value: T | null }> {
 		const doc = await this.findOne(filter);
 		if (doc) await this.deleteOne(filter);
 		return { value: doc };
@@ -1012,67 +1199,151 @@ export class RvfCursor<T = any> {
 // GridFS replacement — stores files in-memory + RVF
 // ---------------------------------------------------------------------------
 
-export class RvfGridFSBucket {
-	private get files() {
-		return getCollection("_files");
+/** File document as returned by RvfGridFSBucket.find() (mongodb GridFSFile subset). */
+export interface RvfGridFSFile {
+	_id: string;
+	filename: string;
+	contentType: string;
+	/** Size of the stored file in bytes */
+	length: number;
+	metadata: Record<string, string>;
+	createdAt: Date;
+}
+
+function toBuffer(chunk: unknown, encoding: BufferEncoding): Buffer {
+	if (Buffer.isBuffer(chunk)) return chunk;
+	if (chunk instanceof Uint8Array) return Buffer.from(chunk.buffer, chunk.byteOffset, chunk.length);
+	if (chunk instanceof ArrayBuffer) return Buffer.from(chunk);
+	if (typeof chunk === "string") return Buffer.from(chunk, encoding);
+	throw new TypeError("GridFS upload chunk must be a Buffer, Uint8Array, ArrayBuffer or string");
+}
+
+/** Upload streams that were ended but have not finished persisting yet. */
+const _pendingUploads: Map<string, Promise<void>> = new Map();
+
+async function waitForPendingUpload(fileId: string): Promise<void> {
+	await _pendingUploads.get(fileId)?.catch(() => undefined);
+}
+
+/** Writable returned by openUploadStream (mongodb GridFSBucketWriteStream subset). */
+export class RvfGridFSUploadStream extends Writable {
+	readonly id: ObjectId;
+	private readonly chunks: Buffer[] = [];
+
+	constructor(
+		private readonly fileId: string,
+		private readonly filename: string,
+		private readonly options: { metadata?: Record<string, string>; contentType?: string } = {}
+	) {
+		// objectMode so ArrayBuffer chunks are accepted (uploadFile writes one) and
+		// converted to raw bytes here instead of being rejected by Node.
+		super({ objectMode: true });
+		this.id = new ObjectId(fileId);
 	}
 
+	override end(...args: unknown[]): this {
+		if (!this.writableEnded && !_pendingUploads.has(this.fileId)) {
+			const done = new Promise<void>((resolve, reject) => {
+				this.once("finish", () => resolve());
+				this.once("error", reject);
+			}).finally(() => _pendingUploads.delete(this.fileId));
+			done.catch(() => undefined);
+			_pendingUploads.set(this.fileId, done);
+		}
+		return (super.end as (...a: unknown[]) => this)(...args);
+	}
+
+	override _write(
+		chunk: unknown,
+		encoding: BufferEncoding,
+		callback: (error?: Error | null) => void
+	): void {
+		try {
+			this.chunks.push(toBuffer(chunk, Buffer.isEncoding(encoding) ? encoding : "utf8"));
+			callback();
+		} catch (err) {
+			callback(err as Error);
+		}
+	}
+
+	override _final(callback: (error?: Error | null) => void): void {
+		try {
+			const data = Buffer.concat(this.chunks);
+			getCollection("_files").set(this.fileId, {
+				_id: this.fileId,
+				filename: this.filename,
+				contentType: this.options.contentType ?? "application/octet-stream",
+				length: data.length,
+				data: data.toString("base64"),
+				metadata: this.options.metadata ?? {},
+				createdAt: new Date(),
+			});
+			scheduleSave();
+			callback();
+		} catch (err) {
+			callback(err as Error);
+		}
+	}
+}
+
+/** Readable returned by openDownloadStream (mongodb GridFSBucketReadStream subset). */
+export class RvfGridFSDownloadStream extends Readable {
+	private started = false;
+
+	constructor(private readonly fileId: string) {
+		super();
+	}
+
+	/** Convenience helper: the whole file as a single-element Buffer array. */
+	async toArray(): Promise<Buffer[]> {
+		return [await readStoredFile(this.fileId)];
+	}
+
+	override _read(): void {
+		if (this.started) return;
+		this.started = true;
+		readStoredFile(this.fileId).then(
+			(buf) => {
+				if (buf.length > 0) this.push(buf);
+				this.push(null);
+			},
+			(err: Error) => this.destroy(err)
+		);
+	}
+}
+
+async function readStoredFile(fileId: string): Promise<Buffer> {
+	await waitForPendingUpload(fileId);
+	const file = getCollection("_files").get(fileId);
+	if (!file) throw new Error(`File not found: ${fileId}`);
+	return Buffer.from(file.data as string, "base64");
+}
+
+export class RvfGridFSBucket {
 	openUploadStream(
 		filename: string,
-		options?: { metadata?: Record<string, unknown>; contentType?: string }
-	) {
-		const id = randomUUID();
-		const chunks: string[] = [];
-
-		return {
-			id: new ObjectId(id),
-			write(chunk: Buffer | string) {
-				chunks.push(
-					typeof chunk === "string" ? chunk : chunk.toString("base64")
-				);
-			},
-			end: async () => {
-				const data = chunks.join("");
-				this.files.set(id, {
-					_id: id,
-					filename,
-					contentType: options?.contentType ?? "application/octet-stream",
-					length: data.length,
-					data,
-					metadata: options?.metadata ?? {},
-					createdAt: new Date(),
-				});
-				scheduleSave();
-			},
-		};
+		options?: { metadata?: Record<string, string>; contentType?: string }
+	): RvfGridFSUploadStream {
+		return new RvfGridFSUploadStream(randomUUID(), filename, options);
 	}
 
-	openDownloadStream(id: ObjectId | string) {
-		const fileId = typeof id === "string" ? id : id.toString();
-		const files = this.files;
-		return {
-			async toArray(): Promise<Buffer[]> {
-				const file = files.get(fileId);
-				if (!file) throw new Error("File not found");
-				return [Buffer.from(file.data as string, "base64")];
-			},
-		};
+	openDownloadStream(id: ObjectId | string): RvfGridFSDownloadStream {
+		return new RvfGridFSDownloadStream(typeof id === "string" ? id : id.toString());
 	}
 
 	async delete(id: ObjectId | string) {
 		const fileId = typeof id === "string" ? id : id.toString();
-		this.files.delete(fileId);
+		await waitForPendingUpload(fileId);
+		getCollection("_files").delete(fileId);
 		scheduleSave();
 	}
 
-	async find(filter: Record<string, unknown> = {}) {
-		const results: Record<string, unknown>[] = [];
-		for (const doc of this.files.values()) {
-			if (matchesFilter(doc, filter)) {
-				const { data, ...meta } = doc;
-				results.push(meta);
-			}
-		}
-		return { toArray: async () => results };
+	/** Cursor over file documents (without their contents), like GridFSBucket.find(). */
+	find(filter: Record<string, unknown> = {}): RvfCursor<RvfGridFSFile> {
+		return new RvfCursor<Record<string, unknown>>("_files", filter).map((doc) => {
+			const meta = { ...doc };
+			delete meta.data;
+			return meta as unknown as RvfGridFSFile;
+		});
 	}
 }

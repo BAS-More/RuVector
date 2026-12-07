@@ -4,7 +4,7 @@
 	import MarkdownBlock from "./MarkdownBlock.svelte";
 	import { browser } from "$app/environment";
 
-	import { onMount, onDestroy } from "svelte";
+	import { onMount, onDestroy, untrack } from "svelte";
 	import { updateDebouncer } from "$lib/utils/updates";
 
 	interface Props {
@@ -15,7 +15,7 @@
 
 	let { content, sources = [], loading = false }: Props = $props();
 
-	let blocks: BlockToken[] = $state(processBlocksSync(content, sources));
+	let blocks: BlockToken[] = $state(untrack(() => processBlocksSync(content, sources)));
 	let worker: Worker | null = null;
 	let latestRequestId = 0;
 

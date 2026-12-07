@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Modal from "$lib/components/Modal.svelte";
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
 
 	interface Props {
 		open?: boolean;
@@ -11,7 +11,7 @@
 
 	let { open = false, title = "", onclose, onsave }: Props = $props();
 
-	let newTitle = $state(title);
+	let newTitle = $state(untrack(() => title));
 	let inputEl: HTMLInputElement | undefined = $state();
 
 	$effect(() => {
