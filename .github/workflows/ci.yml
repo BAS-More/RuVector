@@ -91,7 +91,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Run tests (workspace)
-        run: cargo test --workspace --exclude ruvector-postgres --exclude ruvector-decompiler
+        run: cargo test --workspace --no-fail-fast --exclude ruvector-postgres --exclude ruvector-decompiler
 
   audit:
     name: Security audit
