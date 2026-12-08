@@ -1709,8 +1709,8 @@ mod tests {
     fn test_cdx_query_default() {
         let q = CdxQuery::default();
         assert_eq!(q.limit, 100);
-        assert_eq!(q.mime_filter, Some("text/html".into()));
-        assert_eq!(q.status_filter, Some("200".into()));
+        assert_eq!(q.mime_filter, None);
+        assert_eq!(q.status_filter, None);
     }
 
     #[test]
@@ -1731,13 +1731,22 @@ mod tests {
         let warc = b"WARC/1.0\r\nContent-Type: application/http\r\n\r\n\
             HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n\
             <html><head><title>Test Page</title></head>\
-            <body><script>bad();</script><p>This is the main content of the test page with enough characters to pass the minimum length requirement for extraction.</p></body></html>";
+            <body><script>bad();</script><p>This is the main content of the test page with enough characters to pass the minimum length requirement for extraction.</p>\
+            <p>This second paragraph supplies representative article text so the extracted content exceeds two hundred characters after scripts and HTML tags are removed.</p></body></html>";
         let result = cc.extract_from_warc(warc);
-        assert!(result.is_ok());
         let (title, content) = result.unwrap();
         assert_eq!(title, "Test Page");
         assert!(content.contains("main content"));
+        assert!(content.len() >= 200);
         assert!(!content.contains("bad()")); // Script removed
+
+        let short_warc = b"WARC/1.0\r\nContent-Type: application/http\r\n\r\n\
+            HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n\
+            <html><head><title>Short Page</title></head><body>Too short.</body></html>";
+        assert_eq!(
+            cc.extract_from_warc(short_warc).unwrap_err(),
+            "Content too short (< 200 chars)"
+        );
     }
 
     #[test]
