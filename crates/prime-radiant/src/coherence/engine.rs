@@ -587,6 +587,8 @@ impl CoherenceEngine {
         node.state.updated_at = Utc::now();
         node.state.version += 1;
 
+        // Release the DashMap shard write guard before looking up the node again.
+        drop(node);
         self.increment_fingerprint();
         self.invalidate_edges_for_node(id);
 
@@ -600,16 +602,27 @@ impl CoherenceEngine {
             .remove(id)
             .ok_or_else(|| CoherenceError::NodeNotFound(id.to_string()))?;
 
-        // Remove all incident edges
+        // Remove all incident edges and their references on surviving nodes.
+        let mut removed_edges = 0;
         for edge_id in &node.edges {
-            self.edges.remove(edge_id);
+            if let Some((_, edge)) = self.edges.remove(edge_id) {
+                if let Some(mut source) = self.nodes.get_mut(&edge.source) {
+                    source.remove_edge(edge_id);
+                }
+                if let Some(mut target) = self.nodes.get_mut(&edge.target) {
+                    target.remove_edge(edge_id);
+                }
+                removed_edges += 1;
+            }
             self.edge_scopes.remove(edge_id);
             self.residual_cache.remove(edge_id);
-            self.stats.write().edge_count = self.stats.read().edge_count.saturating_sub(1);
         }
 
         self.increment_fingerprint();
-        self.stats.write().node_count = self.stats.read().node_count.saturating_sub(1);
+        // Read and modify both counters through one write guard.
+        let mut stats = self.stats.write();
+        stats.edge_count = stats.edge_count.saturating_sub(removed_edges);
+        stats.node_count = stats.node_count.saturating_sub(1);
 
         Ok(node.state)
     }
@@ -739,7 +752,8 @@ impl CoherenceEngine {
         self.edge_scopes.remove(edge_id);
         self.residual_cache.remove(edge_id);
         self.increment_fingerprint();
-        self.stats.write().edge_count = self.stats.read().edge_count.saturating_sub(1);
+        let mut stats = self.stats.write();
+        stats.edge_count = stats.edge_count.saturating_sub(1);
 
         Ok(edge)
     }
@@ -1158,5 +1172,32 @@ mod tests {
 
         assert_eq!(engine.node_count(), 1);
         assert_eq!(engine.edge_count(), 0);
+        assert!(engine.edges_incident_to("n2").is_empty());
+        assert_eq!(engine.stats.read().edge_count, 0);
+        assert_eq!(engine.stats.read().node_count, 1);
+
+        // A second node removal must not count an already-removed edge.
+        engine.remove_node("n2").unwrap();
+        assert_eq!(engine.node_count(), 0);
+        assert_eq!(engine.edge_count(), 0);
+    }
+
+    #[test]
+    fn test_remove_edge_releases_stats_guard() {
+        let engine = CoherenceEngine::default();
+        engine.add_node("n1", vec![1.0]).unwrap();
+        engine.add_node("n2", vec![0.5]).unwrap();
+        let edge = engine.add_edge("n1", "n2", 1.0, None).unwrap();
+        let before = engine.current_fingerprint();
+        assert_eq!(engine.compute_energy().edge_count, 1);
+
+        engine.remove_edge(&edge).unwrap();
+
+        assert_ne!(before, engine.current_fingerprint());
+        assert_eq!(engine.edge_count(), 0);
+        assert!(engine.edges_incident_to("n1").is_empty());
+        assert!(engine.edges_incident_to("n2").is_empty());
+        assert_eq!(engine.compute_energy().edge_count, 0);
+        assert_eq!(engine.stats.read().edge_count, 0);
     }
 }
