@@ -429,6 +429,7 @@ impl DeltaHnsw {
             // Select best neighbors
             let selected: Vec<u32> = neighbors
                 .into_iter()
+                .filter(|(idx, _)| *idx != node_idx)
                 .take(max_conn)
                 .map(|(idx, _)| idx)
                 .collect();
@@ -449,7 +450,9 @@ impl DeltaHnsw {
 
                     // Prune if over limit
                     if neighbor.neighbors[l].len() > max_conn {
-                        let node_vec = self.nodes[neighbor_idx as usize].read().vector.clone();
+                        // The write guard already owns this node; reacquiring a read
+                        // guard here would deadlock when pruning a full neighbor list.
+                        let node_vec = neighbor.vector.clone();
                         self.prune_neighbors(&mut neighbor.neighbors[l], &node_vec, max_conn);
                     }
                 }
@@ -745,6 +748,27 @@ mod tests {
         let results = index.search(&query, 10).unwrap();
 
         assert_eq!(results.len(), 10);
+    }
+
+    #[test]
+    fn test_pruning_does_not_reenter_neighbor_lock() {
+        let mut config = DeltaHnswConfig::default();
+        config.m0 = 1;
+        let mut index = DeltaHnsw::new(2, config);
+
+        // The second insertion fills the first node's one-slot neighbor list.
+        // The third insertion must prune a reverse edge on an already full node.
+        index.insert("a", vec![0.0, 0.0]).unwrap();
+        index.insert("b", vec![1.0, 0.0]).unwrap();
+        index.insert("c", vec![2.0, 0.0]).unwrap();
+
+        assert_eq!(index.len(), 3);
+        for (idx, node) in index.nodes.iter().enumerate() {
+            let node = node.read();
+            assert!(node.neighbors[0].len() <= 1);
+            assert!(!node.neighbors[0].contains(&(idx as u32)));
+        }
+        assert!(!index.search(&[1.0, 0.0], 1).unwrap().is_empty());
     }
 
     #[test]
