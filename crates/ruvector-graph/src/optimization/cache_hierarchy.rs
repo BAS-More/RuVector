@@ -49,10 +49,12 @@ impl CacheHierarchy {
             return Some(data);
         }
 
-        // Fall back to cold storage
-        if let Some(data) = self.cold_storage.read().get(node_id) {
-            // Promote to hot if frequently accessed
-            if self.access_tracker.read().should_promote(node_id) {
+        // Release both read guards before promotion, which may acquire write
+        // locks on cold storage and read the access tracker during eviction.
+        let cold_data = { self.cold_storage.read().get(node_id) };
+        if let Some(data) = cold_data {
+            let should_promote = { self.access_tracker.read().should_promote(node_id) };
+            if should_promote {
                 self.promote_to_hot(node_id, data.clone());
             }
             return Some(data);
@@ -383,6 +385,30 @@ mod tests {
 
         let retrieved = cache.get_node(1);
         assert!(retrieved.is_some());
+    }
+
+    #[test]
+    fn test_cold_promotion_with_full_hot_storage() {
+        let cache = CacheHierarchy::new(1, 10);
+        let node = |id| NodeData {
+            id,
+            labels: vec![],
+            properties: vec![],
+        };
+
+        cache.insert_node(1, node(1));
+        cache.cold_storage.write().insert(2, node(2));
+
+        // The sixth access crosses the promotion threshold. The hot slot is
+        // occupied, so promotion must first move the existing node to cold.
+        for _ in 0..6 {
+            assert_eq!(cache.get_node(2).unwrap().id, 2);
+        }
+
+        assert_eq!(cache.hot_storage.read().get(2).unwrap().id, 2);
+        assert!(cache.cold_storage.read().get(2).is_none());
+        assert_eq!(cache.cold_storage.read().get(1).unwrap().id, 1);
+        assert_eq!(cache.get_node(1).unwrap().id, 1);
     }
 
     #[test]
